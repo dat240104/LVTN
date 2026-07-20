@@ -53,7 +53,6 @@ const UserManagement = () => {
     fetchData();
   }, [page]);
 
-  // Debounced search
   useEffect(() => {
     const timer = setTimeout(() => {
       if (page === 0) fetchData();
@@ -65,20 +64,14 @@ const UserManagement = () => {
   const fetchData = async () => {
     try {
         setLoading(true);
-        // Lưu ý: Nếu AdminAPI.getUsers không nhận params, đừng truyền vào
         const [userRes, nvRes] = await Promise.all([
             AdminAPI.getUsers(),
             AdminAPI.getNhanViens()
         ]);
 
         console.log("Dữ liệu nhận được:", userRes, nvRes);
-
-        // Đảm bảo setUsers nhận vào mảng
         setUsers(Array.isArray(userRes) ? userRes : []);
         setNhanVien(Array.isArray(nvRes) ? nvRes : []);
-        
-        // Nếu API có phân trang, hãy kiểm tra lại cấu trúc trả về của AdminAPI
-        // setTotalPages(...) 
     } catch (err) {
         toast.error('Lỗi tải dữ liệu');
         console.error(err);
@@ -137,7 +130,7 @@ const UserManagement = () => {
         setShowModal(false);
         fetchData();
       } catch (error) {
-        setSubmitting(false); 
+        setSubmitting(false);
     if (error.response) {
         const { status, data } = error.response;
         console.error(`Lỗi API (${status}):`, data);
@@ -229,15 +222,26 @@ const UserManagement = () => {
                   </td>
                   <td style={{ fontSize: '13px' }}>{user?.soDienThoai || '—'}</td>
                   <td style={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '13px', color: 'var(--admin-text-muted)' }}>{user?.diaChi || '—'}</td>
-                  <td className="text-center">
-                    <span style={{
-                      fontSize: '11px', fontWeight: 500, padding: '4px 10px', borderRadius: '4px',
-                      background: (user?.role) === 'Admin' ? 'rgba(62, 106, 225, 0.1)' : 'var(--admin-bg-ash)',
-                      color: (user?.role) === 'User' ? 'var(--admin-primary)' : 'var(--admin-text-muted)'
-                    }}>
-                      {user?.role}
-                    </span>
-                  </td>
+                    <td className="text-center">
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 500,
+                          padding: '4px 10px',
+                          borderRadius: '4px',
+                          background:
+                            Number(user?.role) === 1
+                              ? 'rgba(62, 106, 225, 0.1)'
+                              : 'var(--admin-bg-ash)',
+                          color:
+                            Number(user?.role) === 1
+                              ? 'var(--admin-primary)'
+                              : 'var(--admin-text-muted)'
+                        }}
+                      >
+                        {Number(user?.role) === 1 ? 'Admin' : 'User'}
+                      </span>
+                    </td>
                   <td className="text-center">
                     <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
                       <button onClick={() => handleOpenModal(user)} className="btn btn-secondary" style={{ minWidth: '32px', minHeight: '32px', padding: 0 }}><Edit2 size={14} /></button>

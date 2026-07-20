@@ -80,6 +80,10 @@ const AdminLayout = () => {
               <Layers size={18} />
               {!isCollapsed && <span>Danh mục</span>}
             </NavLink>
+            <NavLink to="/admin/tac-gia" className="admin-nav-item">
+              <User size={18} />
+              {!isCollapsed && <span>Tác giả</span>}
+            </NavLink>
           </NavGroup>
 
           <NavGroup title="Khách hàng" isCollapsed={isCollapsed}>
@@ -102,7 +106,7 @@ const AdminLayout = () => {
               <Truck size={18} />
               {!isCollapsed && <span>Phiếu Xuất</span>}
             </NavLink>
-            <NavLink to="/admin/NCC" className="admin-nav-item">
+            <NavLink to="/admin/nha-cung-cap" className="admin-nav-item">
               <ShoppingCart size={18} />
               {!isCollapsed && <span>Nhà Cung Cấp</span>}
             </NavLink>

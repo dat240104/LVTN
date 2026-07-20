@@ -65,13 +65,18 @@ const CategoryPublisherManagement = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Xác nhận xóa danh mục này? Hệ thống sẽ mất đi phân loại này cho các sản phẩm liên quan.')) return;
+    if (!window.confirm("Bạn có chắc muốn xóa?")) return;
     try {
       await AdminAPI.deleteCategory(id);
-      toast.success('Đã xóa danh mục');
+      toast.success("Xóa thành công");
       fetchData();
-    } catch (err) {
-      toast.error('Lỗi khi xóa danh mục');
+    } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Lỗi khi xóa danh mục";
+
+      toast.error(message);
     }
   };
 

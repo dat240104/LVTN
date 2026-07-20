@@ -57,15 +57,17 @@ class LoaiSachController extends Controller
     public function destroy($id)
     {
         $loaisach = LoaiSach::findOrFail($id);
-        if ($loaisach->sachs()->exists()) {
+        $soLuongSach = $loaisach->sachs()->count();
+        if ($soLuongSach > 0) {
             return response()->json([
                 'success' => false,
-                'message' => 'Không thể xóa: Vẫn còn sách thuộc thể loại này.'
+                'message' => "Không thể xóa thể loại '{$loaisach->ten_loai}' vì hiện đang có {$soLuongSach} sách thuộc thể loại này. Vui lòng chuyển hoặc xóa các sách liên quan trước."
             ], 409);
         }
-
         $loaisach->delete();
-
-        return response()->json(['success' => true, 'message' => 'Đã xóa thành công.']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Đã xóa thể loại thành công.'
+        ]);
     }
 }

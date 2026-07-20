@@ -12,10 +12,12 @@ use Illuminate\Support\Str;
 
 class PhieuNhapController extends Controller
 {
-    // Lấy danh sách phiếu nhập kèm chi tiết
     public function index()
     {
-        $phieuNhaps = PhieuNhap::with(['chiTiet.sach'])->latest()->paginate(20);
+        $phieuNhaps = PhieuNhap::with(['chiTiet.sach'])
+                                ->orderBy('phieu_nhap_id', 'desc')
+                                ->paginate(20);
+                                
         return response()->json(['success' => true, 'data' => $phieuNhaps]);
     }
 

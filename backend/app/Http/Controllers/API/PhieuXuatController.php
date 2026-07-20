@@ -15,11 +15,13 @@ class PhieuXuatController extends Controller
     // Lấy danh sách phiếu xuất kèm chi tiết
     public function index()
     {
-        $phieuXuats = PhieuXuat::with(['chiTiet.sach'])->latest()->paginate(20);
+        $phieuXuats = PhieuXuat::with(['chiTiet.sach'])
+                                ->orderBy('phieu_xuat_id', 'desc')
+                                ->paginate(20);
+                                
         return response()->json(['success' => true, 'data' => $phieuXuats]);
     }
 
-    // Tạo phiếu xuất mới (Kiểm tra tồn kho trước khi xuất)
     public function store(Request $request)
     {
         $request->validate([

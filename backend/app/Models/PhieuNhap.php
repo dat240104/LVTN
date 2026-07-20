@@ -22,6 +22,10 @@ class PhieuNhap extends Model
         return $this->belongsTo(Sach::class, 'sach', 'sach_id');
     }
     public function chiTiet() {
-    return $this->hasMany(PhieuNhapChiTiet::class, 'phieu_nhap_id', 'phieu_nhap_id');
-}
+        return $this->hasMany(PhieuNhapChiTiet::class, 'phieu_nhap_id', 'phieu_nhap_id');
+    }
+        public function nhaCungCap()
+    {
+        return $this->belongsTo(NhaCungCap::class, 'nha_cung_cap', 'ncc_id');
+    }
 }

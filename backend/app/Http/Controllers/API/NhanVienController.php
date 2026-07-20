@@ -12,11 +12,9 @@ class NhanVienController extends Controller
 
     public function index()
     {
-        $nhanviens = NhanVien::with(['taiKhoan', 'loaiNguoiDung'])->paginate(20);
-        return response()->json([
-            'success' => true,
-            'data'    => $nhanviens
-        ]);
+        NhanVien::with([
+            'taiKhoan.loaiNguoiDung'
+        ])->paginate(20);
     }
 
     public function store(Request $request)

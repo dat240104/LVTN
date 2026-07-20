@@ -112,8 +112,8 @@ const Header = () => {
                   onClick={() => setDropdownOpen(p => !p)}
                   id="avatar-trigger"
                 >
-                  <div className="hd4-av-circle">{getInits(user.ten_dang_nhap)}</div>
-                  <span className="hd4-av-name">{user.ten_dang_nhap}</span>
+                  <div className="hd4-av-circle">{getInits(user.ten_khach_hang)}</div>
+                  <span className="hd4-av-name">{user.ten_khach_hang}</span>
                   <ChevronDown
                     size={13}
                     style={{ color: '#6b7280', transition: 'transform .2s',
@@ -125,9 +125,9 @@ const Header = () => {
                   <div className="hd4-dd">
                     {/* User info */}
                     <div className="hd4-dd-info">
-                      <div className="hd4-dd-av">{getInits(user.ten_dang_nhap)}</div>
+                      <div className="hd4-dd-av">{getInits(user.ten_khach_hang)}</div>
                       <div>
-                        <div className="hd4-dd-uname">{user.ten_dang_nhap}</div>
+                        <div className="hd4-dd-uname">{user.ten_khach_hang}</div>
                         <div className="hd4-dd-email">{user.email}</div>
                       </div>
                     </div>

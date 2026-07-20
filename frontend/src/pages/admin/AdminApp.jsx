@@ -8,8 +8,11 @@ import UserManagement from './UserManagement';
 import OrderManagement from './OrderManagement';
 import InventoryImportPage from './InventoryImportPage';
 import InventoryExportPage from './InventoryExportPage';
-
-
+import TacGiaManagerment from './TacGiaManagerment';
+import NhaCungCapManagerment from './NhaCungCapManagerment';
+import ChienDichManagerment from './ChienDichmanagerment';
+import Tonkhomanagerment from './Tonkhomanagerment';
+import MaGiamGiaManagerment from './MaGiamGiaManagerment';
 const AdminApp = () => {
   return (
     <Routes>
@@ -21,7 +24,11 @@ const AdminApp = () => {
         <Route path="orders" element={<OrderManagement />} />
         <Route path="phieu-xuat" element={<InventoryExportPage />} />
         <Route path="phieu-nhap" element={<InventoryImportPage />} />
-        {/* Redirect any other sub-paths to admin dashboard */}
+        <Route path="tac-gia" element={<TacGiaManagerment />} />
+        <Route path="nha-cung-cap" element={<NhaCungCapManagerment />} />
+        <Route path="chien-dich" element={<ChienDichManagerment />} />
+        <Route path="ton-kho" element={<Tonkhomanagerment />}/>
+        <Route path="ma-giam-gia" element={< MaGiamGiaManagerment/>}/>
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

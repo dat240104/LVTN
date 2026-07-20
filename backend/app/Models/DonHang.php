@@ -22,6 +22,7 @@ class DonHang extends Model
         'ten_nguoi_nhan',
         'dia_chi_giao_hang',
         'so_luong_sach',
+        'ma_giam_gia'
     ];
     public $incrementing = true;
     public $timestamps = false;
@@ -42,5 +43,9 @@ class DonHang extends Model
     public function thanhtoan()
     {
         return $this->hasOne(ThanhToan::class, 'don_hang', 'don_hang_id');
+    }
+    public function maGiamGia()
+    {
+        return $this->belongsTo(MaGiamGia::class, 'ma_giam_gia', 'ma_id');
     }
 }

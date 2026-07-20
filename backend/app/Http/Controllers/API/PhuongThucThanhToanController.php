@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 
 class PhuongThucThanhToanController extends Controller
 {
-    // Lấy danh sách tất cả phương thức thanh toán
     public function index()
     {
         return response()->json(PhuongThucThanhToan::all(), 200);

@@ -32,29 +32,37 @@ class SachController extends Controller
     {
         $search = $request->input('search');
         $perPage = $request->input('size', 8);
-        $query = Sach::with('loaiSach');
+        $query = Sach::with(['loaiSach', 'tacGia', 'chienDich.maGiamGias']);
         if (!empty($search)) {
             $query->where(function($q) use ($search) {
                 $q->where('ten_sach', 'LIKE', '%' . $search . '%')
-                    ->orWhere('tac_gia', 'LIKE', '%' . $search . '%');
+                ->orWhereHas('tacGia', function($subQ) use ($search) {
+                    $subQ->where('ten_tac_gia', 'LIKE', '%' . $search . '%');
+                });
             });
         }
+        $sachs = $query->paginate($perPage);
+        $sachs->getCollection()->transform(function ($sach) {
+            $phanTramSale = 0;
+            if ($sach->chienDich && $sach->chienDich->maGiamGias) {
+                $maGiam = $sach->chienDich->maGiamGias->first();
+                
+                if ($maGiam && now()->between($sach->chienDich->ngay_bat_dau, $sach->chienDich->ngay_ket_thuc)) {
+                    $phanTramSale = (float) $maGiam->phan_tram_giam;
+                }
+            }
+            $giaGoc = (float) $sach->gia;
+            $sach->gia_ban = $giaGoc * (1 - $phanTramSale / 100);
+            $sach->phan_tram_sale = $phanTramSale;
+            return $sach;
+        });
 
-        $sachs = $query->orderBy('sach_id', 'desc')->paginate($perPage);
-
-        return response()->json([
-            'success' => true,
-            'data'    => $sachs
-        ]);
+        return response()->json($sachs);
     }
-    /**
-     * THÊM SÁCH MỚI: ID SỐ TỰ TĂNG + TIMESTAMPS TỰ ĐỘNG + UPLOAD CLOUDINARY
-     */
     public function store(Request $request)
     {
         $validatedData = $request->validate([
             'ten_sach'     => 'required|string|max:255',
-            'tac_gia'      => 'required|string|max:255',
             'gia'          => 'required|numeric|min:0',
             'so_luong_ton' => 'required|integer|min:0',
             'loai_sach'    => 'nullable|integer',
@@ -63,34 +71,36 @@ class SachController extends Controller
             'trang_thai'   => 'required|integer|in:0,1',
             'trong_luong'  => 'nullable|integer|min:0',
             'so_trang'     => 'nullable|integer|min:0',
-            'kich_thuoc'   => 'nullable|string|max:100',
-            'nha_cung_cap' => 'nullable|string|max:255',
-            'anh_bia'      => 'nullable|string'
-        ]);
+            'chieu_dai'    => 'required|numeric|min:0',
+            'chieu_rong'   => 'required|numeric|min:0',
+            'chieu_cao'    => 'required|numeric|min:0',
+            'anh_bia'      => 'nullable|string',
+            'chien_dich'   => 'nullable|string',
+            'tac_gia_ids'  => 'required|array',
+            'tac_gia_ids.*'=> 'exists:tac_gia,tac_gia_id'
+            ]);
         try {
-            // --- BƯỚC 1: KHỞI TẠO SÁCH VỚI ẢNH BÌA RỖNG ---
+            $tacGiaIds = $validatedData['tac_gia_ids'];
+            unset($validatedData['tac_gia_ids']);
             $sach = new Sach($validatedData);
-            $sach->anh_bia = ''; // Gán ảnh bìa trống lúc ban đầu
+            $sach->anh_bia = '';
             $sach->save();
-            // --- BƯỚC 2: KIỂM TRA VÀ UPLOAD FILE LÊN CLOUDINARY ---
             if ($request->hasFile('anh_bia_file')) {
                 $file = $request->file('anh_bia_file');
                 $cloudinary = $this->getCloudinaryInstance();
-                // Lúc này $sach->sach_id đã có giá trị là số tự tăng từ DB (Ví dụ: 15, 16...)
                 $publicId =  $sach->sach_id;
-                // Thực hiện đẩy file vào thư mục 'api_uploads' trên Cloudinary
                 $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
                     'folder' => 'api_uploads',
                     'public_id' => $publicId,
                     'resource_type' => 'auto',
                 ]);
                 print_r($result);
-                // --- BƯỚC 3: LẤY LINK ẢNH VÀ CẬP NHẬT NGƯỢC LẠI ---
                 if (isset($result['secure_url'])) {
                     $sach->anh_bia = $result['secure_url'];
                     $sach->save();
                 }
             }
+            $sach->tacGia()->sync($tacGiaIds);
             return response()->json([
                 'success' => true,
                 'message' => 'Thêm sách mới và đồng bộ ảnh lên Cloudinary thành công!',
@@ -120,7 +130,6 @@ class SachController extends Controller
 
         $validatedData = $request->validate([
             'ten_sach'     => 'sometimes|required|string|max:255',
-            'tac_gia'      => 'sometimes|required|string|max:255',
             'gia'          => 'sometimes|required|numeric|min:0',
             'so_luong_ton' => 'sometimes|required|integer|min:0',
             'loai_sach'    => 'sometimes|required|integer',
@@ -129,23 +138,26 @@ class SachController extends Controller
             'trang_thai'   => 'sometimes|required|integer|in:0,1',
             'trong_luong'  => 'nullable|integer|min:0',
             'so_trang'     => 'nullable|integer|min:0',
-            'kich_thuoc'   => 'nullable|string|max:100',
-            'nha_cung_cap' => 'nullable|string|max:255',
-            'anh_bia'      => 'nullable|string'
+            'chieu_dai'    => 'required|numeric|min:0',
+            'chieu_rong'   => 'required|numeric|min:0',
+            'chieu_cao'    => 'required|numeric|min:0',
+            'anh_bia'      => 'nullable|string',
+            'chien_dich'   => 'nullable|string',
+            'tac_gia_ids'  => 'nullable|array',
+            'tac_gia_ids.*'=> 'exists:tac_gia,tac_gia_id'
         ]);
         
         try {
+
             if ($request->hasFile('anh_bia_file')) {
                 $file = $request->file('anh_bia_file');
                 $cloudinary = $this->getCloudinaryInstance();
 
-                // 1. DỌN DẸP: Tìm và xóa ảnh cũ trên Cloudinary để đỡ tốn tài nguyên dung lượng Cloud
                 $oldPublicId = $this->getPublicIdFromUrl($sach->anh_bia);
                 if ($oldPublicId) {
                     $cloudinary->uploadApi()->destroy($oldPublicId);
                 }
 
-                // 2. UPLOAD ẢNH MỚI
                 $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
                     'folder' => 'api_uploads',
                     'resource_type' => 'auto',
@@ -155,15 +167,15 @@ class SachController extends Controller
                     $validatedData['anh_bia'] = $result['secure_url'];
                 }
             }
-
-            $sach->update($validatedData);
+            $dataToUpdate = collect($validatedData)->except(['tac_gia_ids'])->toArray();
+            $sach->update($dataToUpdate);
+            $sach->tacGia()->sync($validatedData['tac_gia_ids']);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Cập nhật thông tin và thay đổi ảnh trên Cloudinary thành công!',
-                'data' => $sach
+                'message' => 'Cập nhật thành công!',
+                'data' => $sach->load('tacGia')
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -177,14 +189,12 @@ class SachController extends Controller
         $sach = Sach::findOrFail($id);
 
         try {
-            // Xóa ảnh đính kèm trên hệ thống Cloudinary trước
             $publicId = $this->getPublicIdFromUrl($sach->anh_bia);
             if ($publicId) {
                 $cloudinary = $this->getCloudinaryInstance();
                 $cloudinary->uploadApi()->destroy($publicId);
             }
 
-            // Sau đó tiến hành xóa thông tin bản ghi sách dưới DB
             $sach->delete();
 
             return response()->json([
@@ -199,9 +209,6 @@ class SachController extends Controller
         }
     }
 
-    /**
-     * Bộ lọc dữ liệu Client (Tìm kiếm, Giá, Thể loại)
-     */
     public function filter(Request $request)
     {
         $query = Sach::with('loaiSach');
@@ -234,4 +241,5 @@ class SachController extends Controller
             'data'    => $query->paginate(12)
         ]);
     }
+
 }

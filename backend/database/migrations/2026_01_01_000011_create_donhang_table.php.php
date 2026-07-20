@@ -25,6 +25,7 @@ return new class extends Migration
             $table->integer('so_luong_sach')->nullable();
             $table->foreignId('khach_hang')->references('khach_hang_id')->on('khachhang');
             $table->foreignId('gio_hang')->references('gio_hang_id')->on('giohang');
+            $table->foreignId('ma_giam_gia')->references('ma_id')->on('ma_giam_gia');
         });
     }
 

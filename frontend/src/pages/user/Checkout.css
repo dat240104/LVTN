@@ -311,3 +311,132 @@ flex: 2; min-width: 0;
   resize: none;
   min-height: 90px !important;
 }
+/* ===== Coupon ===== */
+
+.ck-coupon-box {
+  padding: 1rem 2rem;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ck-coupon-label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ds-text);
+}
+
+.ck-coupon-form {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.ck-coupon-input {
+  flex: 1;
+}
+
+.ck-coupon-success {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  color: #15803d;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ck-discount {
+  color: #16a34a !important;
+  font-weight: 700;
+}
+
+/* =========================
+   Coupon List
+========================= */
+
+.ck-coupon-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+}
+
+.ck-coupon-btn{
+  border:none;
+  background:var(--ds-navy);
+  color:#fff;
+  padding:8px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:600;
+  transition:.2s;
+}
+
+.ck-coupon-btn:hover{
+  opacity:.9;
+}
+
+.ck-coupon-list{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-top:12px;
+}
+
+.ck-coupon-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border:1px solid var(--ds-border);
+  border-radius:12px;
+  padding:12px;
+  cursor:pointer;
+  transition:.2s;
+  background:#fff;
+}
+
+.ck-coupon-item:hover{
+  border-color:var(--ds-navy);
+  transform:translateY(-2px);
+}
+
+.ck-coupon-item strong{
+  color:var(--ds-navy);
+  font-size:14px;
+}
+
+.ck-coupon-item p{
+  margin:4px 0 0;
+  font-size:13px;
+  color:var(--ds-muted);
+}
+
+.ck-coupon-choose{
+  border:none;
+  background:#16a34a;
+  color:#fff;
+  padding:8px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:600;
+}
+
+.ck-coupon-empty{
+  text-align:center;
+  padding:12px;
+  color:var(--ds-muted);
+}
+
+.ck-coupon-selected{
+  margin-top:10px;
+  padding:10px;
+  border-radius:10px;
+  background:#f0fdf4;
+  border:1px solid #bbf7d0;
+  color:#15803d;
+  font-size:14px;
+  font-weight:600;
+}

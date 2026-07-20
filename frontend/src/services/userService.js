@@ -4,8 +4,10 @@ import { userAxios as axios } from '../axiosClient';
 export const userAPI = {
   login: (credentials) => axios.post('/login', credentials),
   register: (userData) => axios.post('/register', userData),
-  getProfile: (id) => axios.get(id ? `/nguoidung/${id}` : '/user/profile'),
-  updateProfile: (id, data) => axios.put(`/nguoidung/${id}`, data)
+  getProfile: (id) => {
+      return axios.get(`/nguoidung/${id}`);
+  },
+  updateProfile: (id, data) => axios.put(`/nguoidung/${id}`, data),
 };
 
 // ================= QUẢN LÝ SÁCH =================
@@ -38,6 +40,12 @@ export const orderAPI = {
   getOrderDetail: (id) => axios.get(`/donhang/${id}`),
   cancelOrder: (id) => axios.delete(`/donhang/${id}`),
 };
+export const couponAPI = {
+    getAvailableCoupons: () =>
+        axios.get('/magiamgia/available'),
+    checkCoupon: (code) =>
+        axios.get(`/magiamgia/check/${code}`)
+};
 
-const userService = { userAPI, bookAPI, categoryAPI, cartAPI, orderAPI };
+const userService = { userAPI, bookAPI, categoryAPI, cartAPI, orderAPI, couponAPI };
 export default userService;

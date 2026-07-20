@@ -5,6 +5,7 @@ use App\Http\Controllers\API\ImageController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\ChienDichController;
 use App\Http\Controllers\API\SachController;
 use App\Http\Controllers\API\LoaiSachController;
 use App\Http\Controllers\API\GioHangController;
@@ -12,10 +13,13 @@ use App\Http\Controllers\API\DonHangController;
 use App\Http\Controllers\API\GioHang_ItemController;
 use App\Http\Controllers\API\KhachHangController;
 use App\Http\Controllers\API\LoaiNguoiDungController;
+use App\Http\Controllers\API\MaGiamGiaController;
+use App\Http\Controllers\API\NhaCungCapController;
 use App\Http\Controllers\API\NhanVienController;
 use App\Http\Controllers\API\PhieuNhapController;
 use App\Http\Controllers\API\PhieuXuatController;
 use App\Http\Controllers\API\PhuongThucThanhToanController;
+use App\Http\Controllers\API\TacGiaController;
 
 Route::post('/login',[AuthController::class,'login']); //v
 Route::post('/register',[AuthController::class,'register']);//v
@@ -34,13 +38,15 @@ route::put('/sualoainguoidung/{id}', [LoaiNguoiDungController::class, 'update'])
 route::delete('/xoaloainguoidung/{id}', [LoaiNguoiDungController::class, 'destroy']);//v
 
 route::post('/themphuongthuc', [PhuongThucThanhToanController::class, 'store']);//v
-
+Route::get('/tacgia/search', [TacGiaController::class, 'search']);
+Route::get('/nhacungcap/search', [NhaCungCapController::class, 'search']);
 Route::middleware('auth:sanctum')->group(function () {
     //admin
     Route::get('/nguoidung', [AdminController::class, 'index']);//v
     //nhanvien
     
     // người dùng
+    
     Route::get('/nguoidung/{id}', [KhachHangController::class, 'show']);//v
     Route::put('/nguoidung/{id}', [KhachHangController::class, 'update']);
     Route::delete('/nguoidung/{id}', [KhachHangController::class, 'destroy']);
@@ -90,7 +96,33 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/donhang/{id}', [DonhangController::class, 'show']);
     Route::delete('/donhang/{id}', [DonhangController::class, 'huydon']);
     Route::patch('/donhang/{id}', [DonhangController::class, 'updateStatus']);
-    
+    // tac gia
+    Route::get('/tacgia', [TacGiaController::class, 'index']);
+    Route::post('/tacgia', [TacGiaController::class, 'store']);
+    Route::get('/tacgia/{id}', [TacGiaController::class, 'show']);
+    Route::put('/tacgia/{id}', [TacGiaController::class, 'update']);
+    Route::delete('/tacgia/{id}', [TacGiaController::class, 'destroy']);
+    // nha cung cap
+    Route::get('/nhacungcap', [NhaCungCapController::class, 'index']);
+    Route::post('/nhacungcap', [NhaCungCapController::class, 'store']);
+    Route::get('/nhacungcap/{id}', [NhaCungCapController::class, 'show']);
+    Route::put('/nhacungcap/{id}', [NhaCungCapController::class, 'update']);
+    Route::delete('/nhacungcap/{id}', [NhaCungCapController::class, 'destroy']);
+    // quản lý chiến dịch
+    Route::get('/chiendich', [ChienDichController::class, 'index']);
+    Route::post('/chiendich', [ChienDichController::class, 'store']);
+    Route::get('/chiendich/{id}', [ChienDichController::class, 'show']);
+    Route::put('/chiendich/{id}', [ChienDichController::class, 'update']);
+    Route::delete('/chiendich/{id}', [ChienDichController::class, 'destroy']);
+    // quản lý mã giảm giá
+    Route::get('/magiamgia/available',[MaGiamGiaController::class, 'getAvailableCoupons']);
+    Route::get('/magiamgia/check/{code}',[MaGiamGiaController::class,'checkCoupon']);
+    Route::get('/magiamgia', [MaGiamGiaController::class, 'index']);
+    Route::post('/magiamgia', [MaGiamGiaController::class,  'store']);
+    Route::get('/magiamgia/{id}', [MaGiamGiaController::class, 'show']);
+    Route::put('/magiamgia/{id}', [MaGiamGiaController::class, 'update']);
+    Route::delete('/magiamgia/{id}', [MaGiamGiaController::class, 'destroy']);
+    //chi tiết giỏ hàng
     Route::post('/chitietgiohang/them', [GioHang_ItemController::class, 'themVaoGio']);//v
     Route::put('/chitietgiohang/{sach}', [GioHang_ItemController::class, 'capNhatSoLuong']);//v
     Route::delete('/chitietgiohang/{sach}', [GioHang_ItemController::class, 'xoaChiTiet']);//v

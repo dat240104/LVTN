@@ -17,22 +17,25 @@ return new class extends Migration
             $table->integer('so_luong_ton')->nullable();
             $table->char('anh_bia',255)->nullable();
             $table->decimal('gia',10,2)->nullable();
-            $table->string('nha_cung_cap',255)->nullable();
             $table->integer('trong_luong')->nullable();
             $table->text('mo_ta')->nullable();
             $table->char('tac_gia',30)->nullable();
             $table->string('nha_xuat_ban',255)->nullable();
             $table->date('nam_xuat_ban')->nullable();
             $table->integer('so_trang')->nullable();
-            $table->integer('kich_thuoc')->nullable();
+            $table->decimal('chieu_dai', 5, 2)->nullable();
+            $table->decimal('chieu_rong', 5, 2)->nullable();
+            $table->decimal('chieu_cao', 5, 2)->nullable();
             $table->tinyInteger('trang_thai')->nullable();
-            $table->foreignId('loai_sach')->references('loai_sach_id')->on('loaisach');
+            $table->timestamps();
+            $table->unsignedBigInteger('loai_sach');
+            $table->foreign('loai_sach')->references('loai_sach_id')->on('loaisach')->onDelete('cascade');
+            $table->unsignedBigInteger('nha_cung_cap');
+            $table->foreign('nha_cung_cap')->references('ncc_id')->on('nha_cung_cap')->onDelete('cascade');
+            $table->unsignedBigInteger('chien_dich');
+            $table->foreign('chien_dich')->references('chien_dich_id')->on('chien_dich')->onDelete('cascade');
         });
     }
-
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('sach');

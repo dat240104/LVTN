@@ -3,7 +3,15 @@ import { adminAxios as axios } from '../axiosClient';
 const mapBook = (book = {}) => ({
   id: book.sach_id,
   tenSach: book.ten_sach,
-  tacGia: book.tac_gia,
+  tacGia: {
+      // Truy cập phần tử đầu tiên của mảng tac_gia
+      id: (Array.isArray(book.tac_gia) && book.tac_gia.length > 0)
+          ? book.tac_gia[0].tac_gia_id
+          : '',
+      ten: (Array.isArray(book.tac_gia) && book.tac_gia.length > 0)
+          ? book.tac_gia[0].ten_tac_gia
+          : 'Chưa có tác giả'
+    },
   nhaXuatBan: book.nha_xuat_ban,
   gia: book.gia,
   soLuong: book.so_luong_ton,
@@ -15,9 +23,13 @@ const mapBook = (book = {}) => ({
   trangThai: book.trang_thai,
   anhBia: book.anh_bia,
   trongLuong: book.trong_luong,
-  kichThuoc: book.kich_thuoc,
+  chieuDai: book.chieu_dai,
+  chieuRong: book.chieu_rong,
+  chieuCao: book.chieu_cao,
   soTrang: book.so_trang,
-  nhaCungCap: book.nha_cung_cap
+  chienDich: {
+      id: book.chien_dich || ''
+    }
 });
 
 const mapCategory = (cat = {}) => ({
@@ -27,11 +39,11 @@ const mapCategory = (cat = {}) => ({
 
 const mapUser = (user = {}) => ({
   id: user.khach_hang_id||user.nhan_vien_id,
-  tenDangNhap: user.TaiKhoan?.ten_dang_nhap ||'',
+  tenDangNhap: user.tai_khoan?.ten_dang_nhap || '',
   email: user.email,
   soDienThoai: user.so_dien_thoai,
   diaChi: user.dia_chi,
-  role: user.taikhoan?.loai_nguoi_dung || '',
+  role: user.tai_khoan?.loai_nguoi_dung || '',
   hoTen: user.ten_khach_hang || user.ten_nhan_vien || '',
   chucVu: user.chuc_vu || '',
   namSinh: user.nam_sinh || '',
@@ -55,7 +67,9 @@ const buildBookPayload = (payload = {}) => ({
   trang_thai: Number(payload.trangThai) || 0,
   anh_bia: payload.anhBia,
   trong_luong: Number(payload.trongLuong) || 0,
-  kich_thuoc: payload.kichThuoc,
+  chieu_dai: Number(payload.chieuDai) || 0,
+  chieu_rong: Number(payload.chieuRong) || 0,
+  chieu_cao: Number(payload.chieuCao) || 0,
   so_trang: Number(payload.soTrang) || 0,
 });
 export const AdminAPI = {
@@ -68,6 +82,7 @@ export const AdminAPI = {
       }
     });
     const data = normalizeApiResponse(res);
+    console.log("RAW API DATA:", data?.data?.[0]);
     return {
       content: Array.isArray(data?.data) ? data.data.map(mapBook) : [],
       totalPages: data?.last_page || 1
@@ -103,11 +118,13 @@ export const AdminAPI = {
   //user
   getUsers: async () => {
     const res = await axios.get('/nguoidung');
+        console.log("USER RAW:", res.data);
     const data = normalizeApiResponse(res);
     return Array.isArray(data) ? data.map(mapUser) : (Array.isArray(data?.data) ? data.data.map(mapUser) : []);
   },
   getNhanViens: async () => {
     const res = await axios.get('/nguoidung');
+    console.log("USER RAW:", res.data);
     const data = normalizeApiResponse(res);
     return Array.isArray(data) ? data.map(mapUser) : (Array.isArray(data?.data) ? data.data.map(mapUser) : []);
   },
@@ -153,11 +170,77 @@ export const AdminAPI = {
           throw error;
       }
   },
-  getPhieuNhap: () => axios.get('/phieunhap'),
-  createPhieuNhap: (data) => axios.post('/phieunhap', data),
-  getPhieuXuat: () => axios.get('/phieuxuat'),
-  createPhieuXuat: (data) => axios.post('/phieuxuat', data),
-  getTonKho: () => axios.get('/ton-kho')
+  
+  getPhieuNhap: () =>
+    axios.get('/phieunhap'),
+  createPhieuNhap: (data) =>
+    axios.post('/phieunhap', data),
+  getPhieuXuat: () =>
+    axios.get('/phieuxuat'),
+  createPhieuXuat: (data) =>
+    axios.post('/phieuxuat', data),
+  getTonKho: () =>
+    axios.get('/ton-kho'),
+
+  getTacGia: () =>
+    axios.get('/tacgia'),
+  getTacGiaById: (id) =>
+    axios.get(`/tacgia/${id}`),
+  createTacGia: (data) =>
+    axios.post('/tacgia', data),
+  updateTacGia: (id, data) =>
+    axios.put(`/tacgia/${id}`, data),
+  deleteTacGia: (id) =>
+    axios.delete(`/tacgia/${id}`),
+  searchTacGia: (val) =>
+    axios.get(`/tacgia/search`, { params: { q: val } }),
+
+  getNhaCungCap: () =>
+    axios.get('/nhacungcap'),
+  getNhaCungCapById: (id) =>
+    axios.get(`/nhacungcap/${id}`),
+  createNhaCungCap: (data) =>
+    axios.post('/nhacungcap', data),
+  updateNhaCungCap: (id, data) =>
+    axios.put(`/nhacungcap/${id}`, data),
+  deleteNhaCungCap: (id) =>
+    axios.delete(`/nhacungcap/${id}`),
+  searchNhaCungCap: (val) =>
+    axios.get('/nhacungcap/search', {
+      params: { q: val }
+    }),
+
+    getChienDich() {
+      return axios.get('/chiendich');
+    },
+
+    createChienDich(data) {
+      return axios.post('/chiendich', data);
+    },
+
+    updateChienDich(id, data) {
+      return axios.put(`/chiendich/${id}`, data);
+    },
+
+    deleteChienDich(id) {
+      return axios.delete(`/chiendich/${id}`);
+    },
+    getMaGiamGia() {
+      return axios.get('/magiamgia');
+    },
+
+    createMaGiamGia(data) {
+        return axios.post('/magiamgia', data);
+    },
+
+    updateMaGiamGia(id, data) {
+        return axios.put(`/magiamgia/${id}`, data);
+    },
+
+    deleteMaGiamGia(id) {
+        return axios.delete(`/magiamgia/${id}`);
+    },
+
 };
 
 export default AdminAPI;

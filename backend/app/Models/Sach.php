@@ -11,19 +11,20 @@ class Sach extends Model
     protected $keyType = 'int';
     protected $fillable = [
         'ten_sach',
-        'tac_gia',
         'nha_xuat_ban',
         'nam_xuat_ban',
         'gia',
         'so_luong_ton',
         'anh_bia',
-        'nha_cung_cap',
         'trong_luong',
         'mo_ta',
         'so_trang',
-        'kich_thuoc',
+        'chieu_dai',
+        'chieu_rong',
+        'chieu_cao',
         'trang_thai',
-        'loai_sach'
+        'loai_sach',
+        'chien_dich'
     ];
     public $incrementing = true;
     public $timestamps = false;
@@ -32,4 +33,14 @@ class Sach extends Model
     {
         return $this->belongsTo(LoaiSach::class, 'loai_sach', 'loai_sach_id');
     }
+    public function tacGia() {
+        return $this->belongsToMany(TacGia::class, 'sach_tac_gia', 'sach_id', 'tac_gia_id');
+    }
+    public function chienDich()
+{
+    return $this->belongsTo(
+        ChienDich::class,'chien_dich','chien_dich_id'
+    );
+}
+
 }

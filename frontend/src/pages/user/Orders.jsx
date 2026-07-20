@@ -37,15 +37,25 @@ const Orders = () => {
   const [cancelingId, setCancelingId] = useState(null);
 
   const handleCancelOrder = async (orderId) => {
-    if (!window.confirm('Bạn có chắc muốn hủy đơn hàng này không?')) return;
-    setCancelingId(orderId);
-    try {
-      await orderAPI.cancelOrder(orderId);
-      toast.success('Hủy đơn hàng thành công');
-      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, trang_thai: 'ĐÃ_HỦY' } : o));
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Không thể hủy lúc này');
-    } finally { setCancelingId(null); }
+      if (!window.confirm('Bạn có chắc muốn hủy đơn hàng này không?')) return;
+      setCancelingId(orderId);
+      try {
+          await orderAPI.cancelOrder(orderId);
+          toast.success('Hủy đơn hàng thành công');
+
+          setOrders(prevOrders =>
+              prevOrders.map(order =>
+                  order.don_hang_id === orderId
+                  ? { ...order, trang_thai: 'ĐÃ_HỦY' }
+                  : order
+              )
+          );
+          
+      } catch (err) {
+          toast.error(err.response?.data?.message || 'Không thể hủy lúc này');
+      } finally {
+          setCancelingId(null);
+      }
   };
 
   useEffect(() => {
@@ -105,8 +115,7 @@ const Orders = () => {
             <div className="ords-card-ft">
               <div className="ords-total-wrap">
                 <span className="ords-total-label">Tổng cộng</span>
-                {/* Dùng tong_tien thay vì thanh_tien nếu Backend lưu như vậy */}
-                <span className="ords-total-val">{fmt(order.tong_tien)}</span>
+                <span className="ords-total-val">{fmt(order.thanh_tien)}</span>
               </div>
               <div className="ords-actions-wrap">
                 {order.trang_thai === 'CHỜ_XÁC_NHẬN' && (

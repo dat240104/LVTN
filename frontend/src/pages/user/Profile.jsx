@@ -6,7 +6,7 @@ import { User, Phone, MapPin, Mail, Loader, CheckCircle2 } from 'lucide-react';
 import './Profile.css';
 
 const Profile = () => {
-  const { user, login } = useAuth(); // Assuming login function updates auth context or we can refresh user
+  const { user, login } = useAuth();
   const [loading, setLoading] = useState(false);
   
   const [formData, setFormData] = useState({
@@ -18,48 +18,53 @@ const Profile = () => {
 
   useEffect(() => {
     if (user) {
-      // Set temporary data from context
-      setFormData({
-        ten_dang_nhap: user.ten_dang_nhap || '',
-        so_dien_thoai: user.so_dien_thoai || '',
-        dia_chi: user.dia_chi || '',
-        email: user.email || '',
-      });
-      // Fetch fresh data
-      userAPI.getProfile(user.id).then(res => {
-        // Laravel show() returns raw user object
-        const freshUser = res;
-        if (freshUser) {
-          setFormData({
-            ten_dang_nhap: freshUser.ten_dang_nhap || '',
-            so_dien_thoai: freshUser.so_dien_thoai || '',
-            dia_chi: freshUser.dia_chi || '',
-            email: freshUser.email || '',
-          });
+        // Lấy chính xác ID từ cấu trúc object trong log
+        const khachHangId = user.thong_tin_chi_tiet?.khach_hang_id || user.khach_hang_id;
+        
+        console.log("DEBUG - ID tìm được:", khachHangId);
+        if (khachHangId) {
+            userAPI.getProfile(khachHangId).then(res => {
+              console.log("DEBUG - Toàn bộ res:", res);
+              console.log("DEBUG - Cấu trúc res.data:", res.data);
+              const freshUser = res;
+              if (freshUser) {
+                  setFormData({
+                      ten_dang_nhap: freshUser.ten_khach_hang || '',
+                      so_dien_thoai: freshUser.so_dien_thoai || '',
+                      dia_chi: freshUser.dia_chi || '',
+                      email: freshUser.email || '',
+                  });
+                  console.log("Đã load dữ liệu thành công!");
+              }
+          }).catch(err => console.error('Lỗi khi lấy fresh profile', err));
+        } else {
+            console.error("Không tìm thấy khach_hang_id trong user object");
         }
-      }).catch(err => console.error('Có lỗi khi lấy fresh profile', err));
     }
-  }, [user]);
+}, [user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!user) return;
+    const khachHangId = user?.tai_khoan_id;
+    if (!khachHangId) {
+      toast.error('Không tìm thấy thông tin khách hàng!');
+      return;
+    }
     setLoading(true);
     try {
-      const res = await userAPI.updateProfile(user.id, {
-        ten_dang_nhap: formData.ten_dang_nhap,
-        so_dien_thoai: formData.so_dien_thoai,
-        dia_chi: formData.dia_chi
-      });
+      const res = await userAPI.updateProfile(khachHangId, {
+            ten_khach_hang: formData.ten_dang_nhap,
+            so_dien_thoai: formData.so_dien_thoai,
+            dia_chi: formData.dia_chi
+        });
       toast.success('Đã cập nhật thông tin thành công!');
-      
-      // Laravel update profile returns { success, message, data: user }
       if (res && res.data) {
-         const token = localStorage.getItem('token');
-         if (token) login(res.data, token); 
+        const token = localStorage.getItem('token');
+        if (token) login(res.data, token);
       }
     } catch (err) {
-      toast.error(err.message || 'Không thể cập nhật thông tin');
+      console.error(err);
+      toast.error('Không thể cập nhật thông tin');
     } finally {
       setLoading(false);
     }

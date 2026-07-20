@@ -309,12 +309,9 @@ const ProductDetail = () => {
                   {buying ? 'Đang xử lý...' : 'Mua ngay'}
                 </button>
               </div>
-
             </div>
           </div>
         </div>
-
-        {/* ════════════ CARD 2: Thông số + Mô tả ════════════ */}
         <div className="pd3-detail-card">
           {(book.so_trang || book.trong_luong || book.kich_thuoc || book.loaisach || book.tac_gia || book.nha_xuat_ban) && (
             <div className="pd3-specs-wrap">
@@ -325,27 +322,55 @@ const ProductDetail = () => {
               <table className="pd3-specs">
                 <tbody>
                   {book.loaisach?.ten_loai && (
-                    <tr><td><Layers size={13}/> Thể loại</td><td>{book.loaisach.ten_loai}</td></tr>
+                    <tr>
+                      <td><Layers size={13}/> Thể loại</td>
+                      <td>{book.loaisach.ten_loai}</td>
+                    </tr>
                   )}
+
                   {book.tac_gia && (
-                    <tr><td><BookOpen size={13}/> Tác giả</td><td>{book.tac_gia}</td></tr>
+                    <tr>
+                      <td><BookOpen size={13}/> Tác giả</td>
+                      <td>{book.tac_gia}</td>
+                    </tr>
                   )}
+
                   {book.nha_xuat_ban && (
-                    <tr><td><BookOpen size={13}/> Nhà xuất bản</td><td>{book.nha_xuat_ban}</td></tr>
+                    <tr>
+                      <td><BookOpen size={13}/> Nhà xuất bản</td>
+                      <td>{book.nha_xuat_ban}</td>
+                    </tr>
                   )}
-                  {book.so_trang && (
-                    <tr><td><Hash size={13}/> Số trang</td><td>{book.so_trang} trang</td></tr>
+
+                  {Boolean(book.so_trang) && (
+                    <tr>
+                      <td><Hash size={13}/> Số trang</td>
+                      <td>{book.so_trang} trang</td>
+                    </tr>
                   )}
-                  {book.kich_thuoc && (
-                    <tr><td><Maximize2 size={13}/> Kích thước</td><td>{book.kich_thuoc}</td></tr>
+
+                  {Boolean(book.kich_thuoc) && (
+                    <tr>
+                      <td><Maximize2 size={13}/> Kích thước</td>
+                      <td>{book.kich_thuoc}</td>
+                    </tr>
                   )}
-                  {book.trong_luong && (
-                    <tr><td><Scale size={13}/> Trọng lượng</td><td>{book.trong_luong}g</td></tr>
+
+                  {Boolean(book.trong_luong) && (
+                    <tr>
+                      <td><Scale size={13}/> Trọng lượng</td>
+                      <td>{book.trong_luong}g</td>
+                    </tr>
                   )}
+
                   <tr>
                     <td><Package size={13}/> Tình trạng</td>
                     <td style={{ color: oos ? '#dc2626' : '#059669', fontWeight: 600 }}>
-                      {isNgungBan ? 'Ngưng bán' : oos ? 'Hết hàng' : `Còn ${book.so_luong_ton} cuốn`}
+                      {isNgungBan
+                        ? 'Ngưng bán'
+                        : oos
+                          ? 'Hết hàng'
+                          : `Còn ${book.so_luong_ton} cuốn`}
                     </td>
                   </tr>
                 </tbody>

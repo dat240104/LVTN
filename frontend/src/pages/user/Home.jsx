@@ -36,7 +36,16 @@ const BookRow = ({ books, loading, count = 5 }) => (
     }
   </div>
 );
-
+const calculatePrice = (books) => {
+  return (books || []).map(sach => {
+    const phanTram = (sach.chienDich?.maGiamGias?.[0]?.phan_tram_giam) || 0;
+    return {
+      ...sach,
+      phan_tram_sale: phanTram,
+      gia_ban: sach.gia * (1 - phanTram / 100)
+    };
+  });
+};
 /* ─────────────────────────────────────────── lazy cat section ── */
 const CatSection = ({ catId, count = 5 }) => {
   const [books, setBooks]   = useState([]);
@@ -92,39 +101,35 @@ const Home = () => {
 
   /* ── fetch newest books ── */
   const fetchNew = useCallback(async () => {
-    setLoadNew(true); setError(false);
+    setLoadNew(true); 
     try {
       const res = await bookAPI.getAll({ size: 10 });
-      if (res.success) {
-        setNewBooks(res.data?.data || []);
+      console.log("API Home trả về:", res); // Nhìn log này
+      
+      if (res && (res.data || res.data?.data)) {
+        // Thử cả 2 cách lấy data
+        const data = res.data?.data || res.data || [];
+        setNewBooks(calculatePrice(data));
       } else {
-        setError(true);
+        console.warn("Không có dữ liệu trả về từ API sách mới");
       }
     } catch (err) {
-      console.error('Home: fetchNew error:', err);
-      setError(true);
+      console.error('Lỗi fetch:', err);
     } finally {
       setLoadNew(false);
     }
   }, []);
 
   /* ── filter by category PILL ── */
-  const filterByCat = useCallback(async (catId) => {
+    const filterByCat = useCallback(async (catId) => {
     setLoadFilt(true);
     try {
       const params = catId ? { loai_sach_id: catId, size: 10 } : { size: 10 };
       const res = await bookAPI.getFiltered(params);
       if (res.success) {
-        setFiltBooks(res.data?.data || []);
-      } else {
-        setFiltBooks([]);
+        setFiltBooks(calculatePrice(res.data?.data || [])); // Đã tính toán giá
       }
-    } catch (err) {
-      console.error('Home: filterByCat error:', err);
-      setFiltBooks([]);
-    } finally {
-      setLoadFilt(false);
-    }
+    } catch (err) { setFiltBooks([]); } finally { setLoadFilt(false); }
   }, []);
 
   useEffect(() => { fetchCats(); fetchNew(); }, [fetchCats, fetchNew]);
@@ -136,7 +141,6 @@ const Home = () => {
 
   const visibleBooks = activeCat ? filtBooks : newBooks;
   const isLoadVisible = activeCat ? loadingFilt : loadingNew;
-
   return (
     <div className="hx-root">
 
@@ -149,9 +153,9 @@ const Home = () => {
               initial={{ scale: 1.1 }}
               animate={{ scale: 1 }}
               transition={{ duration: 10, ease: "linear" }}
-              src={heroBanner} 
-              alt="Hero Banner" 
-              className="hx-slide-img active static" 
+              src={heroBanner}
+              alt="Hero Banner"
+              className="hx-slide-img active static"
               referrerPolicy="no-referrer"
             />
             {/* Overlay copy */}
@@ -211,11 +215,7 @@ const Home = () => {
           ))}
         </div>
       </div>
-
-      {/* ════════════════════ MAIN CONTENT ════════════ */}
       <div className="hx-wrap">
-
-        {/* ── Sách mới nhất / theo danh mục đang chọn ── */}
         <div className="hx-block">
           <SecHead
             title={activeCat ? activeCat.ten_loai.toUpperCase() : 'SÁCH MỚI NHẤT'}
@@ -227,6 +227,7 @@ const Home = () => {
               <button className="hx-retry" onClick={() => { fetchNew(); fetchCats(); }}>
                 <RefreshCw size={13} /> Thử lại
               </button>
+              
             </div>
           ) : (
             <BookRow

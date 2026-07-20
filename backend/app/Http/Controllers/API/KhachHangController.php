@@ -12,16 +12,14 @@ class KhachHangController extends Controller
 {
     public function index()
     {
-        $khachHangs = KhachHang::with('taiKhoan')->paginate(20);
-        return response()->json([
-            'success' => true,
-            'data'    => $khachHangs
-        ]);
+        KhachHang::with([
+        'taiKhoan.loaiNguoiDung'
+        ])->paginate(20);
+
     }
     public function show($id)
     {
-        // Lấy thông tin khách hàng kèm theo tài khoản đăng nhập của họ
-        $khachHang = KhachHang::with('taiKhoan')->find($id);
+        $khachHang = KhachHang::with('taiKhoan.loaiNguoiDung')->find($id);
         
         if (!$khachHang) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy khách hàng'], 404);

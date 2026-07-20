@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { AdminAPI } from '../../services/adminService';
-import { 
-  Plus, Trash2, Save, Calendar, FileText, 
-  Search, Eye, X, Loader2, History, ChevronRight 
+import {
+    Plus, Trash2, Save, Calendar, FileText,
+    Search, Eye, X, Loader2, History, ClipboardList
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import '../../styles/inventory.css';
 
 const InventoryImportPage = () => {
     // Tab state: 'history' or 'create'
     const [activeTab, setActiveTab] = useState('history');
-    
+
     // History list state
     const [history, setHistory] = useState([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
@@ -38,7 +39,6 @@ const InventoryImportPage = () => {
         try {
             setLoadingHistory(true);
             const res = await AdminAPI.getPhieuNhap();
-            // Paginated response format
             if (res && res.data) {
                 setHistory(res.data.data || []);
             } else {
@@ -112,7 +112,6 @@ const InventoryImportPage = () => {
             const newChiTiet = [...chiTiet];
             if (newChiTiet[index]) {
                 newChiTiet[index].open_dropdown = false;
-                // If user blurred without selecting, revert search query to current book name
                 if (!newChiTiet[index].sach_id) {
                     newChiTiet[index].search_query = '';
                 } else {
@@ -133,8 +132,7 @@ const InventoryImportPage = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        
-        // Validate
+
         for (let i = 0; i < chiTiet.length; i++) {
             if (!chiTiet[i].sach_id) {
                 toast.error(`Vui lòng chọn sách cho dòng thứ ${i + 1}`);
@@ -160,13 +158,11 @@ const InventoryImportPage = () => {
 
             await AdminAPI.createPhieuNhap(payload);
             toast.success("Tạo phiếu nhập kho thành công!");
-            
-            // Reset form
+
             setNgayNhap(new Date().toISOString().split('T')[0]);
             setGhiChu('');
             setChiTiet([{ sach_id: '', ten_sach: '', search_query: '', so_luong: 1, don_gia_nhap: 0, open_dropdown: false }]);
-            
-            // Reload history and switch tab
+
             fetchHistory();
             setActiveTab('history');
         } catch (error) {
@@ -184,44 +180,37 @@ const InventoryImportPage = () => {
     };
 
     return (
-        <div className="admin-wrapper-inner" style={{ animation: 'fadeIn 0.5s ease-out' }}>
-            {/* Header section */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
-                <div>
-                    <h2 style={{ margin: 0, fontSize: '22px', fontWeight: 600, color: 'var(--admin-text-head)' }}>
-                        Quản Lý Nhập Kho
-                    </h2>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--admin-text-muted)' }}>
-                        Nhập sách mới vào kho và xem lịch sử các lô hàng đã nhập.
-                    </p>
+        <div className="animate-in">
+            {/* Header section (Using Admin style layout) */}
+            <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', flexWrap: 'wrap', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginRight: 'auto' }}>
+                    <h3 style={{ margin: 0, fontWeight: 500, fontSize: '18px', color: 'var(--admin-text-head)' }}>Quản Lý Nhập Kho</h3>
                 </div>
-                <div style={{ display: 'flex', gap: '8px', background: 'var(--admin-bg-ash)', padding: '4px', borderRadius: '8px' }}>
-                    <button 
+                <div style={{ display: 'flex', gap: '8px', background: 'var(--admin-bg-ash)', padding: '4px', borderRadius: 'var(--admin-radius)' }}>
+                    <button
                         onClick={() => setActiveTab('history')}
                         className="btn"
-                        style={{ 
+                        style={{
                             minHeight: '34px',
                             padding: '6px 16px',
                             background: activeTab === 'history' ? 'var(--admin-bg-pure)' : 'transparent',
                             color: activeTab === 'history' ? 'var(--admin-text-head)' : 'var(--admin-text-muted)',
-                            boxShadow: activeTab === 'history' ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
-                            borderRadius: '6px',
+                            borderRadius: 'var(--admin-radius)',
                             fontSize: '13px',
                             fontWeight: 500
                         }}
                     >
                         <History size={15} style={{ marginRight: '6px' }} /> Lịch sử nhập
                     </button>
-                    <button 
+                    <button
                         onClick={() => setActiveTab('create')}
                         className="btn"
-                        style={{ 
+                        style={{
                             minHeight: '34px',
                             padding: '6px 16px',
                             background: activeTab === 'create' ? 'var(--admin-bg-pure)' : 'transparent',
                             color: activeTab === 'create' ? 'var(--admin-text-head)' : 'var(--admin-text-muted)',
-                            boxShadow: activeTab === 'create' ? '0 2px 8px rgba(0,0,0,0.05)' : 'none',
-                            borderRadius: '6px',
+                            borderRadius: 'var(--admin-radius)',
                             fontSize: '13px',
                             fontWeight: 500
                         }}
@@ -229,29 +218,25 @@ const InventoryImportPage = () => {
                         <Plus size={15} style={{ marginRight: '6px' }} /> Tạo phiếu nhập
                     </button>
                 </div>
-            </div>
+            </header>
 
             {/* Content view */}
             {activeTab === 'history' ? (
-                <div className="ds-card" style={{ borderRadius: '12px', overflow: 'hidden' }}>
-                    <div className="ds-card-title" style={{ padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--admin-text-head)' }}>DANH SÁCH PHIẾU NHẬP KHO</span>
-                    </div>
-
+                <div>
                     <div className="admin-table-container">
                         {loadingHistory ? (
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '60px 0', gap: '12px' }}>
                                 <Loader2 size={32} className="ds-spin" color="var(--admin-primary)" />
-                                <span style={{ color: 'var(--admin-text-light)', fontSize: '13px' }}>Đang tải lịch sử nhập kho...</span>
+                                <span style={{ color: 'var(--admin-text-muted)', fontSize: '13px' }}>Đang tải lịch sử nhập kho...</span>
                             </div>
                         ) : history.length === 0 ? (
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '60px 0', gap: '8px' }}>
-                                <FileText size={40} color="var(--admin-text-light)" style={{ opacity: 0.5 }} />
-                                <span style={{ color: 'var(--admin-text-muted)', fontSize: '14px', fontWeight: 500 }}>Chưa có phiếu nhập kho nào</span>
-                                <button 
-                                    onClick={() => setActiveTab('create')} 
-                                    className="btn btn-primary" 
-                                    style={{ marginTop: '8px', minHeight: '36px', fontSize: '13px', padding: '6px 16px' }}
+                                <FileText size={44} color="var(--admin-text-light)" style={{ opacity: 0.6 }} />
+                                <span style={{ color: 'var(--admin-text-head)', fontSize: '14px', fontWeight: 500 }}>Chưa có phiếu nhập kho nào</span>
+                                <button
+                                    onClick={() => setActiveTab('create')}
+                                    className="btn btn-primary"
+                                    style={{ marginTop: '12px' }}
                                 >
                                     Tạo phiếu đầu tiên
                                 </button>
@@ -260,12 +245,12 @@ const InventoryImportPage = () => {
                             <table className="admin-table">
                                 <thead>
                                     <tr>
-                                        <th style={{ width: '80px', paddingLeft: '24px' }}>Mã Phiếu</th>
-                                        <th style={{ width: '150px' }}>Ngày Nhập</th>
-                                        <th style={{ width: '130px' }}>Số Mặt Hàng</th>
-                                        <th>Tổng Giá Trị</th>
+                                        <th style={{ width: '100px' }}>Mã Phiếu</th>
+                                        <th style={{ width: '160px' }}>Ngày Nhập</th>
+                                        <th style={{ width: '140px' }}>Số Mặt Hàng</th>
+                                        <th style={{ width: '180px' }}>Tổng Giá Trị</th>
                                         <th>Ghi Chú</th>
-                                        <th className="text-center" style={{ width: '120px', paddingRight: '24px' }}>Thao Tác</th>
+                                        <th className="text-center" style={{ width: '120px' }}>Chi Tiết</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -273,19 +258,21 @@ const InventoryImportPage = () => {
                                         const totalItems = phieu.chi_tiet?.length || 0;
                                         return (
                                             <tr key={phieu.phieu_nhap_id}>
-                                                <td style={{ paddingLeft: '24px', fontWeight: 600, color: 'var(--admin-text-head)' }}>
+                                                <td style={{ fontWeight: 600, color: 'var(--admin-primary)' }}>
                                                     #{phieu.phieu_nhap_id}
                                                 </td>
-                                                <td>{new Date(phieu.ngay_nhap).toLocaleDateString('vi-VN')}</td>
-                                                <td>{totalItems} mặt hàng</td>
-                                                <td style={{ fontWeight: 600, color: 'var(--ds-green)' }}>
+                                                <td>
+                                                    {new Date(phieu.ngay_nhap).toLocaleDateString('vi-VN')}
+                                                </td>
+                                                <td>{totalItems} sản phẩm</td>
+                                                <td style={{ fontWeight: 600, color: '#10b981' }}>
                                                     {formatCurrency(phieu.tong_tien)}
                                                 </td>
                                                 <td style={{ color: 'var(--admin-text-muted)', fontSize: '13px', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                    {phieu.ghi_chu || <em style={{ color: 'var(--admin-text-light)' }}>Không có</em>}
+                                                    {phieu.ghi_chu || <em style={{ color: 'var(--admin-text-light)' }}>Không có ghi chú</em>}
                                                 </td>
-                                                <td className="text-center" style={{ paddingRight: '24px' }}>
-                                                    <button 
+                                                <td className="text-center">
+                                                    <button
                                                         onClick={() => handleViewDetail(phieu)}
                                                         className="btn btn-secondary"
                                                         title="Xem chi tiết"
@@ -304,28 +291,28 @@ const InventoryImportPage = () => {
                 </div>
             ) : (
                 /* CREATE FORM VIEW */
-                <form onSubmit={handleSubmit} className="ds-card animate-in" style={{ borderRadius: '12px', padding: '24px' }}>
+                <form onSubmit={handleSubmit} style={{ animation: 'fadeIn 0.3s ease-out' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '20px', marginBottom: '24px' }}>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <Calendar size={14} color="var(--admin-text-muted)" /> Ngày nhập kho
+                                <Calendar size={14} color="var(--admin-text-muted)" /> Ngày Nhập Kho
                             </label>
-                            <input 
-                                type="date" 
-                                className="form-control" 
+                            <input
+                                type="date"
+                                className="form-control"
                                 value={ngayNhap}
                                 onChange={(e) => setNgayNhap(e.target.value)}
-                                required 
+                                required
                             />
                         </div>
                         <div className="form-group" style={{ marginBottom: 0 }}>
                             <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <FileText size={14} color="var(--admin-text-muted)" /> Ghi chú phiếu nhập
+                                <FileText size={14} color="var(--admin-text-muted)" /> Ghi Chú / Nhà Cung Cấp
                             </label>
-                            <input 
-                                type="text" 
-                                className="form-control" 
-                                placeholder="Nhập ghi chú (nhà cung cấp, người giao hàng, lý do...)"
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Ví dụ: Nhập kho nhà sách Kim Đồng, Người giao: Nguyễn Văn A..."
                                 value={ghiChu}
                                 onChange={(e) => setGhiChu(e.target.value)}
                             />
@@ -333,42 +320,41 @@ const InventoryImportPage = () => {
                     </div>
 
                     <div style={{ borderTop: '1px solid var(--admin-divider)', paddingTop: '20px', marginBottom: '16px' }}>
-                        <h4 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: 600, color: 'var(--admin-text-head)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                            Danh sách sách nhập kho
+                        <h4 style={{ margin: '0 0 16px 0', fontSize: '13px', fontWeight: 600, color: 'var(--admin-text-head)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                            Danh Sách Sách Nhập Kho
                         </h4>
 
                         {/* Detail rows */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             {chiTiet.map((row, index) => {
-                                // Filter books based on row search query
-                                const filteredBooks = books.filter(b => 
-                                    b.tenSach.toLowerCase().includes(row.search_query.toLowerCase()) ||
-                                    b.tacGia.toLowerCase().includes(row.search_query.toLowerCase())
-                                ).slice(0, 5); // Limit dropdown display to 5 matching books for speed
-
+                                const filteredBooks = books.filter(b =>
+                                (b?.tenSach || '').toLowerCase().includes((row.search_query || '').toLowerCase())||
+                                (b?.tacGia?.ten || '').toLowerCase().includes((row.search_query || '').toLowerCase())
+                                ).slice(0, 5);
                                 return (
-                                    <div 
-                                        key={index} 
-                                        style={{ 
-                                            display: 'grid', 
-                                            gridTemplateColumns: '3fr 1fr 1.5fr 1.5fr auto', 
-                                            gap: '12px', 
+                                    <div
+                                        key={index}
+                                        style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: '3fr 1fr 1.5fr 1.5fr auto',
+                                            gap: '12px',
                                             alignItems: 'start',
                                             padding: '12px',
                                             background: 'var(--admin-bg-ash)',
-                                            borderRadius: '8px',
-                                            position: 'relative'
+                                            borderRadius: 'var(--admin-radius)'
                                         }}
                                     >
                                         {/* Book Select Search Column */}
-                                        <div style={{ position: 'relative' }}>
-                                            <label className="form-label" style={{ fontSize: '11px', marginBottom: '4px', textTransform: 'uppercase', color: 'var(--admin-text-light)' }}>Tên sách / Tác giả</label>
-                                            <div style={{ position: 'relative' }}>
-                                                <input 
-                                                    type="text" 
-                                                    className="form-control" 
+                                        <div className="inventory-combobox" style={{ margin: 0 }}>
+                                            <label className="form-label" style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--admin-text-muted)', marginBottom: '4px' }}>
+                                                Tên Sách / Tác Giả
+                                            </label>
+                                            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                                                <input
+                                                    type="text"
+                                                    className="form-control"
                                                     style={{ background: '#fff', paddingRight: '30px' }}
-                                                    placeholder="Gõ để tìm kiếm sách..." 
+                                                    placeholder="Gõ tên sách để tìm..."
                                                     value={row.search_query}
                                                     onChange={(e) => handleSearchChange(index, e.target.value)}
                                                     onFocus={() => {
@@ -378,54 +364,32 @@ const InventoryImportPage = () => {
                                                     }}
                                                     onBlur={() => closeDropdownWithDelay(index)}
                                                 />
-                                                <Search size={14} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-light)' }} />
+                                                <Search size={14} style={{ position: 'absolute', right: '10px', color: 'var(--admin-text-light)' }} />
                                             </div>
 
                                             {/* Dropdown overlay */}
                                             {row.open_dropdown && (
-                                                <div style={{
-                                                    position: 'absolute',
-                                                    top: '100%',
-                                                    left: 0,
-                                                    right: 0,
-                                                    background: '#fff',
-                                                    border: '1px solid #d0d1d2',
-                                                    borderRadius: '8px',
-                                                    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-                                                    zIndex: 1000,
-                                                    marginTop: '4px',
-                                                    maxHeight: '220px',
-                                                    overflowY: 'auto'
-                                                }}>
+                                                <div className="inventory-combobox-dropdown" style={{ borderRadius: 'var(--admin-radius)' }}>
                                                     {loadingBooks ? (
-                                                        <div style={{ padding: '12px', textAlign: 'center', color: 'var(--admin-text-light)', fontSize: '13px' }}>Đang tải danh sách sách...</div>
+                                                        <div style={{ padding: '12px', textAlign: 'center', color: 'var(--admin-text-muted)', fontSize: '13px' }}>Đang tải...</div>
                                                     ) : filteredBooks.length === 0 ? (
-                                                        <div style={{ padding: '12px', textAlign: 'center', color: 'var(--admin-text-muted)', fontSize: '13px' }}>Không tìm thấy sách nào khớp</div>
+                                                        <div style={{ padding: '12px', textAlign: 'center', color: 'var(--admin-text-muted)', fontSize: '13px' }}>Không tìm thấy sách nào</div>
                                                     ) : (
                                                         filteredBooks.map(book => (
-                                                            <div 
+                                                            <div
                                                                 key={book.id}
                                                                 onMouseDown={() => handleSelectBook(index, book)}
-                                                                style={{
-                                                                    display: 'flex',
-                                                                    alignItems: 'center',
-                                                                    gap: '10px',
-                                                                    padding: '8px 12px',
-                                                                    cursor: 'pointer',
-                                                                    borderBottom: '1px solid var(--admin-divider)',
-                                                                    transition: 'background 0.2s'
-                                                                }}
-                                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--admin-bg-ash)'}
-                                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                                                className="inventory-combobox-item"
                                                             >
                                                                 {book.anhBia ? (
-                                                                    <img src={book.anhBia} alt={book.tenSach} style={{ width: '28px', height: '40px', objectFit: 'cover', borderRadius: '2px' }} />
+                                                                    <img src={book.anhBia} alt={book.tenSach} className="inventory-book-thumb" />
                                                                 ) : (
-                                                                    <div style={{ width: '28px', height: '40px', background: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '2px' }} />
+                                                                    <div className="inventory-book-thumb" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} />
                                                                 )}
-                                                                <div style={{ textAlign: 'left', flex: 1, minWidth: 0 }}>
-                                                                    <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--admin-text-head)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{book.tenSach}</div>
-                                                                    <div style={{ fontSize: '11px', color: 'var(--admin-text-muted)' }}>TG: {book.tacGia} | Tồn: <strong style={{ color: 'var(--admin-primary)' }}>{book.soLuong}</strong></div>
+                                                                <div className="inventory-book-info">
+                                                                    <div className="inventory-book-title">{book.tenSach}</div>
+                                                                    <div className="inventory-book-author">TG: {book?.tacGia?.ten || "Chưa có tác giả"}</div>
+                                                                    <div className="inventory-book-stock">Tồn: {book.soLuong} cuốn</div>
                                                                 </div>
                                                             </div>
                                                         ))
@@ -433,63 +397,55 @@ const InventoryImportPage = () => {
                                                 </div>
                                             )}
                                         </div>
-
-                                        {/* Quantity Column */}
-                                        <div>
-                                            <label className="form-label" style={{ fontSize: '11px', marginBottom: '4px', textTransform: 'uppercase', color: 'var(--admin-text-light)' }}>Số lượng</label>
-                                            <input 
-                                                type="number" 
-                                                className="form-control" 
+                                        <div className="form-group" style={{ margin: 0 }}>
+                                            <label className="form-label" style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--admin-text-muted)', marginBottom: '4px' }}>
+                                                Số Lượng
+                                            </label>
+                                            <input
+                                                type="number"
+                                                className="form-control"
                                                 style={{ background: '#fff' }}
                                                 min="1"
-                                                value={row.so_luong} 
+                                                value={row.so_luong}
                                                 onChange={(e) => handleQuantityChange(index, e.target.value)}
                                             />
                                         </div>
 
                                         {/* Unit Price Column */}
-                                        <div>
-                                            <label className="form-label" style={{ fontSize: '11px', marginBottom: '4px', textTransform: 'uppercase', color: 'var(--admin-text-light)' }}>Đơn giá nhập (đ)</label>
-                                            <input 
-                                                type="number" 
-                                                className="form-control" 
+                                        <div className="form-group" style={{ margin: 0 }}>
+                                            <label className="form-label" style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--admin-text-muted)', marginBottom: '4px' }}>
+                                                Giá Nhập (đ)
+                                            </label>
+                                            <input
+                                                type="number"
+                                                className="form-control"
                                                 style={{ background: '#fff' }}
                                                 min="0"
-                                                step="500"
-                                                value={row.don_gia_nhap} 
+                                                value={row.don_gia_nhap}
                                                 onChange={(e) => handlePriceChange(index, e.target.value)}
                                             />
                                         </div>
 
                                         {/* Total Column */}
-                                        <div>
-                                            <label className="form-label" style={{ fontSize: '11px', marginBottom: '4px', textTransform: 'uppercase', color: 'var(--admin-text-light)' }}>Thành tiền</label>
-                                            <div 
-                                                className="form-control" 
-                                                style={{ 
-                                                    background: 'transparent', 
-                                                    border: 'none', 
-                                                    paddingLeft: 0, 
-                                                    fontWeight: 600, 
-                                                    color: 'var(--admin-text-head)',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    height: '38px' 
-                                                }}
-                                            >
+                                        <div className="form-group" style={{ margin: 0 }}>
+                                            <label className="form-label" style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--admin-text-muted)', marginBottom: '4px' }}>
+                                                Thành Tiền
+                                            </label>
+                                            <div style={{ display: 'flex', alignItems: 'center', height: '40px', fontWeight: 600, color: 'var(--admin-text-head)' }}>
                                                 {formatCurrency(row.so_luong * row.don_gia_nhap)}
                                             </div>
                                         </div>
 
                                         {/* Delete Action Column */}
-                                        <div style={{ height: '55px', display: 'flex', alignItems: 'center' }}>
-                                            <button 
+                                        <div style={{ height: '100%', display: 'flex', alignItems: 'center' }}>
+                                            <button
                                                 type="button"
-                                                onClick={() => handleRemoveRow(index)} 
+                                                onClick={() => handleRemoveRow(index)}
                                                 className="btn btn-danger"
-                                                style={{ minHeight: '38px', height: '38px', width: '38px', padding: 0, border: '1px solid #fee2e2', borderRadius: '6px' }}
+                                                title="Xóa dòng này"
+                                                style={{ marginTop: '16px', minHeight: '40px', height: '40px', width: '40px', padding: 0 }}
                                             >
-                                                <Trash2 size={16} />
+                                                <Trash2 size={15} />
                                             </button>
                                         </div>
                                     </div>
@@ -497,37 +453,36 @@ const InventoryImportPage = () => {
                             })}
                         </div>
 
-                        {/* Actions block */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px' }}>
-                            <button 
-                                type="button" 
-                                onClick={handleAddRow} 
-                                className="btn btn-secondary" 
-                                style={{ minHeight: '38px', fontSize: '13px' }}
+                        {/* Summary Footer */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px', borderTop: '1px dashed var(--admin-divider)', paddingTop: '20px' }}>
+                            <button
+                                type="button"
+                                onClick={handleAddRow}
+                                className="btn btn-secondary"
                             >
-                                <Plus size={15} /> Thêm mặt sách
+                                <Plus size={15} /> Thêm sách
                             </button>
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
                                 <div style={{ textAlign: 'right' }}>
-                                    <span style={{ fontSize: '12px', color: 'var(--admin-text-muted)' }}>TỔNG CỘNG PHIẾU:</span>
-                                    <h3 style={{ margin: 0, color: 'var(--admin-primary)', fontSize: '20px', fontWeight: 700 }}>
+                                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--admin-text-light)', textTransform: 'uppercase' }}>TỔNG TIỀN PHIẾU:</span>
+                                    <h3 style={{ margin: '4px 0 0 0', color: 'var(--admin-primary)', fontSize: '20px', fontWeight: 700 }}>
                                         {formatCurrency(calculateGrandTotal())}
                                     </h3>
                                 </div>
-                                <button 
-                                    type="submit" 
+                                <button
+                                    type="submit"
                                     disabled={submitting}
-                                    className="btn btn-primary" 
-                                    style={{ minHeight: '42px', padding: '0 24px', fontWeight: 600 }}
+                                    className="btn btn-primary"
+                                    style={{ minHeight: '42px', padding: '0 28px' }}
                                 >
                                     {submitting ? (
                                         <>
-                                            <Loader2 size={16} className="ds-spin" style={{ marginRight: '6px' }} /> Đang xử lý...
+                                            <Loader2 size={16} className="ds-spin" style={{ marginRight: '6px' }} /> Đang lưu...
                                         </>
                                     ) : (
                                         <>
-                                            <Save size={16} style={{ marginRight: '6px' }} /> Lưu phiếu nhập
+                                            <Save size={16} style={{ marginRight: '6px' }} /> Lưu Phiếu Nhập
                                         </>
                                     )}
                                 </button>
@@ -540,17 +495,13 @@ const InventoryImportPage = () => {
             {/* DETAIL MODAL */}
             {showDetailModal && selectedPhieu && (
                 <div className="admin-modal-overlay" onClick={() => setShowDetailModal(false)}>
-                    <div 
-                        className="admin-modal-content animate-in" 
-                        style={{ maxWidth: '650px', width: '100%', borderRadius: '12px' }}
-                        onClick={(e) => e.stopPropagation()}
-                    >
+                    <div className="admin-modal-content animate-in" style={{ maxWidth: '650px' }} onClick={(e) => e.stopPropagation()}>
                         {/* Modal Header */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', borderBottom: '1px solid var(--admin-divider)' }}>
+                        <div className="inventory-modal-header" style={{ borderBottom: '1px solid var(--admin-divider)' }}>
                             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--admin-text-head)' }}>
                                 Chi Tiết Phiếu Nhập Kho #{selectedPhieu.phieu_nhap_id}
                             </h3>
-                            <button 
+                            <button
                                 onClick={() => setShowDetailModal(false)}
                                 style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--admin-text-light)' }}
                             >
@@ -559,65 +510,55 @@ const InventoryImportPage = () => {
                         </div>
 
                         {/* Modal Body */}
-                        <div style={{ padding: '24px', maxHeight: '70vh', overflowY: 'auto' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px', background: 'var(--admin-bg-ash)', padding: '16px', borderRadius: '8px' }}>
-                                <div>
-                                    <div style={{ fontSize: '11px', color: 'var(--admin-text-light)', textTransform: 'uppercase', fontWeight: 600 }}>Ngày Nhập Kho</div>
-                                    <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--admin-text-head)', marginTop: '4px' }}>
+                        <div className="inventory-modal-body" style={{ padding: '24px' }}>
+                            <div className="inventory-modal-info-box" style={{ background: 'var(--admin-bg-ash)', border: '1px solid var(--admin-divider)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', padding: '16px', borderRadius: 'var(--admin-radius)', marginBottom: '24px' }}>
+                                <div className="inventory-modal-info-item">
+                                    <span className="inventory-modal-info-label">Ngày Nhập Kho</span>
+                                    <span className="inventory-modal-info-value" style={{ color: 'var(--admin-text-head)' }}>
                                         {new Date(selectedPhieu.ngay_nhap).toLocaleDateString('vi-VN')}
-                                    </div>
+                                    </span>
                                 </div>
-                                <div>
-                                    <div style={{ fontSize: '11px', color: 'var(--admin-text-light)', textTransform: 'uppercase', fontWeight: 600 }}>Tổng Tiền Thanh Toán</div>
-                                    <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--ds-green)', marginTop: '4px' }}>
+                                <div className="inventory-modal-info-item">
+                                    <span className="inventory-modal-info-label">Tổng Tiền Lô Hàng</span>
+                                    <span className="inventory-modal-info-value" style={{ color: '#10b981' }}>
                                         {formatCurrency(selectedPhieu.tong_tien)}
-                                    </div>
+                                    </span>
                                 </div>
-                                <div style={{ gridColumn: 'span 2' }}>
-                                    <div style={{ fontSize: '11px', color: 'var(--admin-text-light)', textTransform: 'uppercase', fontWeight: 600 }}>Ghi Chú</div>
-                                    <div style={{ fontSize: '13px', color: 'var(--admin-text-body)', marginTop: '4px' }}>
-                                        {selectedPhieu.ghi_chu || <em style={{ color: 'var(--admin-text-light)' }}>Không có ghi chú</em>}
-                                    </div>
+                                <div className="inventory-modal-info-item" style={{ gridColumn: 'span 2' }}>
+                                    <span className="inventory-modal-info-label">Ghi Chú / Nguồn hàng</span>
+                                    <span className="inventory-modal-info-value" style={{ fontWeight: 'normal', color: 'var(--admin-text-body)' }}>
+                                        {selectedPhieu.ghi_chu || <em>Không có ghi chú nào</em>}
+                                    </span>
                                 </div>
                             </div>
 
-                            <h4 style={{ margin: '0 0 12px 0', fontSize: '12px', color: 'var(--admin-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                Danh sách sản phẩm ({selectedPhieu.chi_tiet?.length || 0})
+                            <h4 style={{ margin: '0 0 12px 0', fontSize: '11px', color: 'var(--admin-text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
+                                Danh sách sách thực tế ({selectedPhieu.chi_tiet?.length || 0})
                             </h4>
 
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <div className="inventory-modal-items-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                 {selectedPhieu.chi_tiet?.map((item, index) => {
                                     const sach = item.sach || {};
                                     return (
-                                        <div 
-                                            key={item.chi_tiet_phieu_nhap_id || index}
-                                            style={{ 
-                                                display: 'flex', 
-                                                alignItems: 'center', 
-                                                gap: '12px', 
-                                                padding: '10px 12px', 
-                                                border: '1px solid var(--admin-divider)', 
-                                                borderRadius: '8px' 
-                                            }}
-                                        >
+                                        <div key={item.chi_tiet_phieu_nhap_id || index} className="inventory-modal-item-row" style={{ borderRadius: 'var(--admin-radius)' }}>
                                             {sach.anh_bia ? (
-                                                <img src={sach.anh_bia} alt={sach.ten_sach} style={{ width: '32px', height: '46px', objectFit: 'cover', borderRadius: '3px' }} />
+                                                <img src={sach.anh_bia} alt={sach.ten_sach} style={{ width: '36px', height: '50px', objectFit: 'cover', borderRadius: 'var(--admin-radius)', background: '#e2e8f0' }} />
                                             ) : (
-                                                <div style={{ width: '32px', height: '46px', background: '#e2e8f0', borderRadius: '3px' }} />
+                                                <div style={{ width: '36px', height: '50px', background: '#e2e8f0', borderRadius: 'var(--admin-radius)' }} />
                                             )}
-                                            <div style={{ flex: 1, minWidth: 0 }}>
-                                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--admin-text-head)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                    {sach.ten_sach || `Sách (ID: ${item.sach_id})`}
+                                            <div className="inventory-modal-item-info">
+                                                <div className="inventory-modal-item-title">
+                                                    {sach.ten_sach || `Sách (Mã: ${item.sach_id})`}
                                                 </div>
-                                                <div style={{ fontSize: '11.5px', color: 'var(--admin-text-muted)', marginTop: '2px' }}>
+                                                <div className="inventory-modal-item-author">
                                                     Tác giả: {sach.tac_gia || 'N/A'}
                                                 </div>
                                             </div>
-                                            <div style={{ textAlign: 'right' }}>
-                                                <div style={{ fontSize: '12px', color: 'var(--admin-text-body)' }}>
-                                                    {item.so_luong} cuốn  ×  {formatCurrency(item.don_gia_nhap)}
+                                            <div className="inventory-modal-item-qty-price">
+                                                <div className="inventory-modal-item-math">
+                                                    {item.so_luong} cuốn × {formatCurrency(item.don_gia_nhap)}
                                                 </div>
-                                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--admin-text-head)', marginTop: '2px' }}>
+                                                <div className="inventory-modal-item-total">
                                                     {formatCurrency(item.so_luong * item.don_gia_nhap)}
                                                 </div>
                                             </div>
@@ -628,11 +569,11 @@ const InventoryImportPage = () => {
                         </div>
 
                         {/* Modal Footer */}
-                        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '16px 24px', borderTop: '1px solid var(--admin-divider)' }}>
-                            <button 
+                        <div className="inventory-modal-footer" style={{ borderTop: '1px solid var(--admin-divider)', padding: '16px 24px' }}>
+                            <button
                                 onClick={() => setShowDetailModal(false)}
                                 className="btn btn-secondary"
-                                style={{ minHeight: '36px', fontSize: '13px' }}
+                                style={{ minHeight: '38px' }}
                             >
                                 Đóng lại
                             </button>
