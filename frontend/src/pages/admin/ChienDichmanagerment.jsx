@@ -7,7 +7,9 @@ import {
     Trash2,
     X,
     Loader2,
-    Megaphone
+    Megaphone,
+    ToggleLeft,
+    ToggleRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import '../../styles/ncc.css';
@@ -24,25 +26,21 @@ const ChienDichManagerment = () => {
         ngay_bat_dau: '',
         ngay_ket_thuc: ''
     });
+
     useEffect(() => {
         fetchCampaigns();
     }, []);
+
     const fetchCampaigns = async () => {
         setLoading(true);
-
         try {
             const res = await AdminAPI.getChienDich();
-
-            console.log(res);
-
             const data = Array.isArray(res.data)
                 ? res.data
                 : Array.isArray(res.data.data)
                 ? res.data.data
                 : [];
-
             setCampaigns(data);
-
         } catch (error) {
             console.error(error);
             toast.error('Không thể tải danh sách chiến dịch');
@@ -50,6 +48,7 @@ const ChienDichManagerment = () => {
             setLoading(false);
         }
     };
+
     const filteredCampaigns = useMemo(() => {
         return campaigns.filter(item =>
             item.ten_chien_dich
@@ -57,6 +56,7 @@ const ChienDichManagerment = () => {
                 .includes(searchTerm.toLowerCase())
         );
     }, [campaigns, searchTerm]);
+
     const handleEdit = campaign => {
         setEditingCampaign(campaign);
         setFormData({
@@ -67,6 +67,7 @@ const ChienDichManagerment = () => {
         });
         setShowModal(true);
     };
+
     const resetForm = () => {
         setEditingCampaign(null);
         setFormData({
@@ -76,6 +77,19 @@ const ChienDichManagerment = () => {
             ngay_ket_thuc: ''
         });
     };
+
+    // Hàm xử lý bật/tắt trạng thái chiến dịch
+    const handleToggleStatus = async (campaign) => {
+        const newStatus = Number(campaign.trang_thai) === 1 ? 0 : 1;
+        try {
+            await AdminAPI.updateChienDichStatus(campaign.chien_dich_id, { trang_thai: newStatus });
+            toast.success(newStatus === 1 ? 'Đã kích hoạt chiến dịch' : 'Đã tắt chiến dịch');
+            fetchCampaigns();
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Không thể thay đổi trạng thái');
+        }
+    };
+
     const handleSubmit = async e => {
         e.preventDefault();
         try {
@@ -99,6 +113,7 @@ const ChienDichManagerment = () => {
             );
         }
     };
+
     const handleDelete = async id => {
         if (!window.confirm('Bạn có chắc muốn xóa chiến dịch này?'))
             return;
@@ -113,28 +128,26 @@ const ChienDichManagerment = () => {
             );
         }
     };
+
     return (
         <div className="ncc-management-page">
             <header className="ncc-header">
                 <h3>Quản Lý Chiến Dịch</h3>
                 <div className="ncc-actions-container">
                     <div className="ncc-search-box">
-                        <Search
-                            size={16}
-                            className="ncc-search-icon"
-                        />
+                        <Search size={16} className="ncc-search-icon" />
                         <input
                             type="text"
                             placeholder="Tìm chiến dịch..."
                             value={searchTerm}
-                            onChange={e =>
-                                setSearchTerm(e.target.value)
-                            }
+                            onChange={e => setSearchTerm(e.target.value)}
                         />
                     </div>
                     <button
                         className="btn btn-primary"
-                        onClick={() => {resetForm();setShowModal(true);
+                        onClick={() => {
+                            resetForm();
+                            setShowModal(true);
                         }}
                     >
                         <Plus size={16} />
@@ -146,10 +159,7 @@ const ChienDichManagerment = () => {
             <div className="ncc-table-container">
                 {loading ? (
                     <div className="loading-state">
-                        <Loader2
-                            className="animate-spin"
-                            size={32}
-                        />
+                        <Loader2 className="animate-spin" size={32} />
                     </div>
                 ) : (
                     <table className="ncc-table">
@@ -159,55 +169,50 @@ const ChienDichManagerment = () => {
                                 <th>Tên chiến dịch</th>
                                 <th>Ngày bắt đầu</th>
                                 <th>Ngày kết thúc</th>
+                                <th>Trạng thái</th>
                                 <th>Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredCampaigns.map(item => (
                                 <tr key={item.chien_dich_id}>
+                                    <td>#{item.chien_dich_id}</td>
                                     <td>
-                                        #{item.chien_dich_id}
-                                    </td>
-                                    <td>
-                                        <div
-                                            style={{
-                                                display: 'flex',
-                                                alignItems:
-                                                    'center',
-                                                gap: '8px'
-                                            }}
-                                        >
-                                            <Megaphone
-                                                size={16}
-                                            />
-                                            {
-                                                item.ten_chien_dich
-                                            }
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <Megaphone size={16} />
+                                            {item.ten_chien_dich}
                                         </div>
                                     </td>
+                                    <td>{item.ngay_bat_dau?.split(' ')[0]}</td>
+                                    <td>{item.ngay_ket_thuc?.split(' ')[0]}</td>
                                     <td>
-                                        {
-                                            item.ngay_bat_dau?.split(' ')[0]
-                                        }
+                                        <span className={`badge ${Number(item.trang_thai) === 1 ? 'badge-success' : 'badge-secondary'}`}>
+                                            {Number(item.trang_thai) === 1 ? 'Đang bật' : 'Đã tắt'}
+                                        </span>
                                     </td>
                                     <td>
-                                        {
-                                            item.ngay_ket_thuc?.split(' ')[0]
-                                        }
-                                    </td>
-                                    <td>
+                                        {/* Nút bật/tắt trạng thái nhanh */}
                                         <button
                                             className="btn-icon"
-                                            onClick={() =>handleEdit(item)}>
-                                            <Edit size={16}/>
+                                            title={Number(item.trang_thai) === 1 ? 'Tắt chiến dịch' : 'Bật chiến dịch'}
+                                            onClick={() => handleToggleStatus(item)}
+                                            style={{ color: Number(item.trang_thai) === 1 ? '#10b981' : '#9ca3af', marginRight: '6px' }}
+                                        >
+                                            {Number(item.trang_thai) === 1 ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
+                                        </button>
+                                        <button
+                                            className="btn-icon"
+                                            onClick={() => handleEdit(item)}
+                                            title="Chỉnh sửa"
+                                        >
+                                            <Edit size={16} />
                                         </button>
                                         <button
                                             className="btn-icon text-danger"
-                                            onClick={() =>handleDelete(item.chien_dich_id)
-                                            }>
-                                            <Trash2
-                                                size={16}
-                                            />
+                                            onClick={() => handleDelete(item.chien_dich_id)}
+                                            title="Xóa"
+                                        >
+                                            <Trash2 size={16} />
                                         </button>
                                     </td>
                                 </tr>
@@ -216,96 +221,64 @@ const ChienDichManagerment = () => {
                     </table>
                 )}
             </div>
+
             {showModal && (
                 <div className="ncc-modal-overlay">
-                    <div
-                        className="ncc-modal-content"
-                        style={{
-                            maxWidth: '650px'
-                        }}>
+                    <div className="ncc-modal-content" style={{ maxWidth: '650px' }}>
                         <div className="ncc-modal-header">
                             <h3>
-                                {editingCampaign
-                                    ? 'Cập nhật chiến dịch'
-                                    : 'Thêm chiến dịch'}
+                                {editingCampaign ? 'Cập nhật chiến dịch' : 'Thêm chiến dịch'}
                             </h3>
-                            <button
-                                className="btn-icon"
-                                onClick={() =>
-                                    setShowModal(false)
-                                }>
+                            <button className="btn-icon" onClick={() => setShowModal(false)}>
                                 <X size={20} />
                             </button>
                         </div>
-                        <form
-                            onSubmit={handleSubmit}
-                            className="ncc-modal-body"
-                        >
+                        <form onSubmit={handleSubmit} className="ncc-modal-body">
                             <div className="ncc-form-group">
-                                <label>
-                                    Tên chiến dịch
-                                </label>
+                                <label>Tên chiến dịch</label>
                                 <input
                                     required
                                     className="form-control"
-                                    value={
-                                        formData.ten_chien_dich
-                                    }
-                                    onChange={e =>setFormData({...formData,ten_chien_dich:e.target.value
-                                        })
-                                    }/>
+                                    value={formData.ten_chien_dich}
+                                    onChange={e => setFormData({ ...formData, ten_chien_dich: e.target.value })}
+                                />
                             </div>
                             <div className="ncc-form-group">
                                 <label>Mô tả</label>
                                 <textarea
                                     rows="4"
                                     className="form-control"
-                                    value={
-                                        formData.mo_ta
-                                    }
-                                    onChange={e =>setFormData({...formData,mo_ta:e.target.value
-                                        })
-                                    }/>
+                                    value={formData.mo_ta}
+                                    onChange={e => setFormData({ ...formData, mo_ta: e.target.value })}
+                                />
                             </div>
                             <div className="ncc-form-group">
-                                <label>
-                                    Ngày bắt đầu
-                                </label>
+                                <label>Ngày bắt đầu</label>
                                 <input
                                     type="date"
                                     className="form-control"
-                                    value={
-                                        formData.ngay_bat_dau
-                                    }
-                                    onChange={e =>setFormData({...formData,ngay_bat_dau:e.target.value
-                                        })
-                                    }/>
+                                    value={formData.ngay_bat_dau}
+                                    onChange={e => setFormData({ ...formData, ngay_bat_dau: e.target.value })}
+                                />
                             </div>
                             <div className="ncc-form-group">
-                                <label>
-                                    Ngày kết thúc
-                                </label>
+                                <label>Ngày kết thúc</label>
                                 <input
                                     type="date"
                                     className="form-control"
-                                    value={formData.ngay_ket_thuc
-                                    }
-                                    onChange={e =>setFormData({...formData,ngay_ket_thuc:e.target.value
-                                        })
-                                    }
+                                    value={formData.ngay_ket_thuc}
+                                    onChange={e => setFormData({ ...formData, ngay_ket_thuc: e.target.value })}
                                 />
                             </div>
                             <div className="ncc-modal-footer">
                                 <button
                                     type="button"
                                     className="btn btn-secondary"
-                                    onClick={() =>setShowModal(false)
-                                    }>
+                                    onClick={() => setShowModal(false)}
+                                >
                                     Hủy
                                 </button>
-                                <button
-                                    type="submit"
-                                    className="btn btn-primary">
+                                <button type="submit" className="btn btn-primary">
                                     Lưu dữ liệu
                                 </button>
                             </div>

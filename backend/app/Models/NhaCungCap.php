@@ -21,4 +21,8 @@ class NhaCungCap extends Model
     {
         return $this->hasMany(Sach::class,'ncc_id','ncc_id');
     }
+    public function phieuNhaps()
+    {
+        return $this->hasMany(PhieuNhap::class, 'ncc_id', 'ncc_id');
+    }
 }

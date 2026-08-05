@@ -12,7 +12,6 @@ use Illuminate\Support\Str;
 
 class PhieuXuatController extends Controller
 {
-    // Lấy danh sách phiếu xuất kèm chi tiết
     public function index()
     {
         $phieuXuats = PhieuXuat::with(['chiTiet.sach'])
@@ -68,14 +67,12 @@ class PhieuXuatController extends Controller
         });
     }
 
-    // Xem chi tiết phiếu xuất
     public function show(string $id)
     {
         $phieu = PhieuXuat::with('chiTiet.sach')->findOrFail($id);
         return response()->json(['success' => true, 'data' => $phieu]);
     }
 
-    // Hủy phiếu xuất (Hoàn trả tồn kho)
     public function destroy(string $id)
     {
         return DB::transaction(function () use ($id) {

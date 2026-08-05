@@ -12,7 +12,8 @@ class PhieuXuat extends Model
     protected $fillable = [
         'ngay_xuat',
         'tong_tien',
-        'so_luong'
+        'so_luong',
+        'nhan_vien'
     ];
     public $incrementing = true;
     public $timestamps = false;
@@ -24,5 +25,9 @@ class PhieuXuat extends Model
     public function chiTiet()
     {
         return $this->hasMany(PhieuXuatChiTiet::class, 'phieu_xuat_id', 'phieu_xuat_id');
+    }
+    public function nhanVien()
+    {
+        return $this->belongsTo(NhanVien::class, 'nhan_vien', 'nhan_vien_id');
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Cloudinary\Cloudinary;
 
-class imageController extends Controller
+class ImageController extends Controller
 {
     private function getCloudinaryInstance()
     {

@@ -12,16 +12,15 @@ export const userAPI = {
 
 // ================= QUẢN LÝ SÁCH =================
 export const bookAPI = {
-  // Trả về { success: true, data: { current_page, data: [], last_page, total } }
   getAll: (params) => axios.get('/sach', { params }),
   getDetail: (id) => axios.get(`/sach/${id}`),
   getFiltered: (params) => axios.get('/sach/filter', { params }),
   search: (params) => axios.get('/sach/search', { params }),
+  suggest: (keyword) => axios.get(`/sach/suggest?q=${keyword}`),
 };
 
 // ================= QUẢN LÝ DANH MỤC =================
 export const categoryAPI = {
-  // Trả về { success: true, data: [] }
   getAll: () => axios.get('/loaisach'),
 };
 
@@ -35,10 +34,29 @@ export const cartAPI = {
 
 // ================= ĐƠN HÀNG =================
 export const orderAPI = {
-  checkout: (orderData) => axios.post('/checkout', orderData),
-  getOrders: () => axios.get('/donhang'),
-  getOrderDetail: (id) => axios.get(`/donhang/${id}`),
-  cancelOrder: (id) => axios.delete(`/donhang/${id}`),
+    checkout: async (data) => {
+        // userAxios đã trả về sẵn .data nên ta chỉ cần return trực tiếp
+        return await axios.post('/checkout', data);
+    },
+    initTrans: async (data) => {
+        // Sửa lại thành return trực tiếp vì userAxios đã tự động unwrap dữ liệu
+        return await axios.post('/donhang/initTrans', data);
+    },
+    cancelExpiredOrder: async (id) => {
+        return await axiosClient.delete(`/donhang/cancel-expired/${id}`);
+    },
+    checkPaymentStatus: async (tempSessionId) => {
+        return await axios.get(`/donhang/status-trans/${tempSessionId}`);
+    },
+    getOrders: async () => {
+        return await axios.get('/donhang');
+    },
+    getOrderDetail: async (id) => {
+        return await axios.get(`/donhang/${id}`);
+    },
+    cancelOrder: async (id) => {
+        return await axios.delete(`/donhang/${id}`);
+    },
 };
 export const couponAPI = {
     getAvailableCoupons: () =>
@@ -46,6 +64,9 @@ export const couponAPI = {
     checkCoupon: (code) =>
         axios.get(`/magiamgia/check/${code}`)
 };
-
-const userService = { userAPI, bookAPI, categoryAPI, cartAPI, orderAPI, couponAPI };
+export const recommendationAPI = {
+    getRecommendations: () =>
+        axios.get('/recommend')
+};
+const userService = { userAPI, bookAPI, categoryAPI, cartAPI, orderAPI, couponAPI,recommendationAPI };
 export default userService;

@@ -13,6 +13,8 @@ class PhieuNhap extends Model
         'ngay_nhap',
         'tong_tien',
         'so_luong',
+        'nhan_vien',
+        'nha_cung_cap'
     ];
     public $incrementing = true;
     public $timestamps = false;
@@ -20,6 +22,10 @@ class PhieuNhap extends Model
     public function Sach()
     {
         return $this->belongsTo(Sach::class, 'sach', 'sach_id');
+    }
+    public function nhanVien()
+    {
+        return $this->belongsTo(NhanVien::class, 'nhan_vien', 'nhan_vien_id');
     }
     public function chiTiet() {
         return $this->hasMany(PhieuNhapChiTiet::class, 'phieu_nhap_id', 'phieu_nhap_id');

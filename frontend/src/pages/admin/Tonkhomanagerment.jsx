@@ -5,7 +5,7 @@ import {
   Archive,
   BookOpen
 } from "lucide-react";
-
+import AdminPagination from "../../components/admin/AdminPagination";
 import { AdminAPI } from "../../services/adminService";
 
 const StatCard = ({ icon: Icon, label, value, description }) => (
@@ -59,33 +59,67 @@ const StatCard = ({ icon: Icon, label, value, description }) => (
 const Tonkhomanagerment = () => {
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
-
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const pageSize = 6;
+  const [inventoryStats, setInventoryStats] = useState({
+      totalStock: 0,
+      totalBooks: 0,
+      lowStock: 0,
+      outOfStock: 0
+    });
   useEffect(() => {
     fetchInventory();
-  }, []);
+  }, [currentPage]);
 
   const fetchInventory = async () => {
-    try {
-      setLoading(true);
+  try {
+    setLoading(true);
 
-      const res = await AdminAPI.getBooks({
-        page: 1,
-        size: 999
-      });
+    const [booksRes, inventoryRes] = await Promise.all([
+          AdminAPI.getBooks({
+            page: currentPage,
+            size: pageSize
+          }),
+          AdminAPI.getTonKho()
+      ]);
+      setBooks(booksRes?.content || []);
+      setTotalPages(
+        booksRes?.totalPages || 0
+      );
+      const inventory = inventoryRes.data?.data || inventoryRes.data || [];
+      const getStock = (item) =>
+      Number(
+        item.so_luong_ton ??
+        item.so_luong ??
+        item.soLuong ??
+        0
+      );
+    setInventoryStats({
+      totalStock: inventory.reduce(
+        (sum, item) => sum + getStock(item),
+        0
+      ),
 
-      setBooks(res?.content || []);
+      totalBooks: inventory.length,
+
+      lowStock: inventory.filter(
+        item => {
+          const qty = getStock(item);
+          return qty > 0 && qty < 5;
+        }
+      ).length,
+
+      outOfStock: inventory.filter(
+        item => getStock(item) === 0
+      ).length
+    });
     } catch (error) {
       console.error("Lỗi tải tồn kho:", error);
     } finally {
       setLoading(false);
     }
   };
-
-  const totalStock = books.reduce(
-    (sum, item) => sum + Number(item.soLuong || 0),
-    0
-  );
-
   const lowStockBooks = books.filter(
     item =>
       Number(item.soLuong) > 0 &&
@@ -136,28 +170,28 @@ const Tonkhomanagerment = () => {
         <StatCard
           icon={Package}
           label="Tổng tồn kho"
-          value={totalStock.toLocaleString()}
+          value={inventoryStats.totalStock.toLocaleString()}
           description="Tổng số lượng sách"
         />
 
         <StatCard
           icon={BookOpen}
           label="Đầu sách"
-          value={books.length}
+          value={inventoryStats.totalBooks}
           description="Tổng sản phẩm"
         />
 
         <StatCard
           icon={AlertTriangle}
           label="Sắp hết hàng"
-          value={lowStockBooks.length}
+          value={inventoryStats.lowStock}
           description="Dưới 5 sản phẩm"
         />
 
         <StatCard
           icon={Archive}
           label="Hết hàng"
-          value={outOfStockBooks.length}
+          value={inventoryStats.outOfStock}
           description="Cần nhập thêm"
         />
       </div>
@@ -311,8 +345,12 @@ const Tonkhomanagerment = () => {
               </tbody>
             </table>
           </div>
+          <AdminPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
         </div>
-
         {/* Cảnh báo */}
         <div
           style={{

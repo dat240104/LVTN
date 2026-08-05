@@ -1,7 +1,8 @@
+// src/pages/Home/Home.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'motion/react';
 import { Link, useNavigate } from 'react-router-dom';
-import { bookAPI, categoryAPI } from '../../services/userService';
+import { bookAPI, categoryAPI,recommendationAPI } from '../../services/userService';
 import {
   BookOpen, GraduationCap, Heart, Rocket, Globe, PenTool,
   TrendingUp, Layers, ChevronRight, RefreshCw, ChevronLeft,
@@ -32,28 +33,49 @@ const BookRow = ({ books, loading, count = 5 }) => (
   <div className="hx-grid">
     {loading
       ? [...Array(count)].map((_, i) => <SkeletonCard key={i} />)
-      : (books || []).slice(0, count).map(b => <ProductCard key={b.id} sach={b} />)
+      : (books || []).slice(0, count).map(b => <ProductCard key={b.sach_id || b.id} sach={b} />)
     }
   </div>
 );
+
 const calculatePrice = (books) => {
   return (books || []).map(sach => {
-    const phanTram = (sach.chienDich?.maGiamGias?.[0]?.phan_tram_giam) || 0;
+    const chienDich = sach.chienDich || sach.chien_dich || sach.chien_dich_sach;
+    const trangThai = chienDich ? Number(chienDich.trang_thai) : 1;
+    const isCampaignActive = chienDich && trangThai == 1;
+    let phanTram = 0;
+    if (isCampaignActive) {
+      const dsMaGiamGia = chienDich?.maGiamGias || chienDich?.ma_giam_gias || chienDich?.chi_tiet_chien_dich || [];
+      phanTram = Number(
+        dsMaGiamGia[0]?.phan_tram_giam || 
+        dsMaGiamGia[0]?.pivot?.phan_tram_giam || 
+        chienDich.phan_tram_giam || 
+        sach.phan_tram_sale || 
+        0
+      );
+    }
+
+    const giaGoc = Number(sach.gia || sach.gia_goc || 0);
+    const giaBan = (phanTram > 0 && isCampaignActive) ? giaGoc * (1 - phanTram / 100) : giaGoc;
+
     return {
       ...sach,
-      phan_tram_sale: phanTram,
-      gia_ban: sach.gia * (1 - phanTram / 100)
+      gia: giaGoc, 
+      gia_ban: giaBan, 
+      phan_tram_sale: (isCampaignActive ? phanTram : 0) 
     };
   });
 };
-/* ─────────────────────────────────────────── lazy cat section ── */
 const CatSection = ({ catId, count = 5 }) => {
   const [books, setBooks]   = useState([]);
   const [loading, setLoad]  = useState(true);
   useEffect(() => {
     if (!catId) return;
     bookAPI.getFiltered({ loai_sach_id: catId, size: count })
-      .then(r => setBooks(r.success ? (r.data?.data || []) : []))
+      .then(r => {
+        const rawBooks = r.success ? (r.data?.data || []) : [];
+        setBooks(calculatePrice(rawBooks));
+      })
       .catch(() => {})
       .finally(() => setLoad(false));
   }, [catId, count]);
@@ -62,7 +84,7 @@ const CatSection = ({ catId, count = 5 }) => {
 
 /* quick-link icons */
 const QUICK_LINKS = [
-  { icon: <BookOpen size={22} />,      label: 'Văn học',    q: 'văn học' },
+  { icon: <BookOpen size={22} />,      label: 'Văn học',   q: 'văn học' },
   { icon: <GraduationCap size={22} />, label: 'Giáo dục',   q: 'giáo dục' },
   { icon: <Rocket size={22} />,        label: 'Lập trình',  q: 'lập trình' },
   { icon: <TrendingUp size={22} />,    label: 'Kinh tế',    q: 'kinh tế' },
@@ -86,6 +108,8 @@ const Home = () => {
   const [loadingFilt, setLoadFilt]    = useState(false);
   const [error, setError]             = useState(false);
   const [email, setEmail]             = useState('');
+  const [recommendBooks,setRecommendBooks] = useState([]);
+  const [loadingRecommend,setLoadingRecommend] = useState(true);
 
   /* ── fetch categories ── */
   const fetchCats = useCallback(async () => {
@@ -99,19 +123,27 @@ const Home = () => {
     } catch { /* silent */ }
   }, []);
 
+  const fetchRecommend = useCallback(async () => {
+    setLoadingRecommend(true);
+    try {
+      const res = await recommendationAPI.getRecommendations();
+      const books = res.books || res.data?.books || res.data?.data || [];
+      setRecommendBooks(calculatePrice(books));
+    } catch (err) {
+      console.error("Lỗi lấy sách gợi ý:", err);
+    } finally {
+      setLoadingRecommend(false);
+    }
+  }, []);
+
   /* ── fetch newest books ── */
   const fetchNew = useCallback(async () => {
     setLoadNew(true); 
     try {
       const res = await bookAPI.getAll({ size: 10 });
-      console.log("API Home trả về:", res); // Nhìn log này
-      
       if (res && (res.data || res.data?.data)) {
-        // Thử cả 2 cách lấy data
         const data = res.data?.data || res.data || [];
         setNewBooks(calculatePrice(data));
-      } else {
-        console.warn("Không có dữ liệu trả về từ API sách mới");
       }
     } catch (err) {
       console.error('Lỗi fetch:', err);
@@ -121,18 +153,22 @@ const Home = () => {
   }, []);
 
   /* ── filter by category PILL ── */
-    const filterByCat = useCallback(async (catId) => {
+  const filterByCat = useCallback(async (catId) => {
     setLoadFilt(true);
     try {
       const params = catId ? { loai_sach_id: catId, size: 10 } : { size: 10 };
       const res = await bookAPI.getFiltered(params);
       if (res.success) {
-        setFiltBooks(calculatePrice(res.data?.data || [])); // Đã tính toán giá
+        setFiltBooks(calculatePrice(res.data?.data || []));
       }
-    } catch (err) { setFiltBooks([]); } finally { setLoadFilt(false); }
+    } catch (err) { 
+      setFiltBooks([]); 
+    } finally { 
+      setLoadFilt(false); 
+    }
   }, []);
 
-  useEffect(() => { fetchCats(); fetchNew(); }, [fetchCats, fetchNew]);
+  useEffect(() => { fetchCats(); fetchNew(); fetchRecommend(); }, [fetchCats, fetchNew, fetchRecommend]);
 
   const handlePill = (cat) => {
     setActiveCat(cat || null);
@@ -141,13 +177,13 @@ const Home = () => {
 
   const visibleBooks = activeCat ? filtBooks : newBooks;
   const isLoadVisible = activeCat ? loadingFilt : loadingNew;
+
   return (
     <div className="hx-root">
 
       {/* ════════════════════ HERO BANNER ════════════ */}
       <div className="hx-hero">
         <div className="hx-hero-main single-banner">
-          {/* Main banner — Single Static with Motion */}
           <div className="hx-banner-main full-width overflow-hidden">
             <motion.img 
               initial={{ scale: 1.1 }}
@@ -158,7 +194,6 @@ const Home = () => {
               className="hx-slide-img active static"
               referrerPolicy="no-referrer"
             />
-            {/* Overlay copy */}
             <div className="hx-banner-copy">
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
@@ -189,17 +224,15 @@ const Home = () => {
         </div>
       </div>
 
-      {/* ════════════════════ QUICK LINKS (tích hợp filter) ════════════ */}
+      {/* ════════════════════ QUICK LINKS ════════════ */}
       <div className="hx-ql-wrap">
         <div className="hx-ql-inner">
-          {/* Nút Tất cả */}
           <button
             className={`hx-ql-item${!activeCat ? ' hx-ql-active' : ''}`}
             onClick={() => handlePill(null)}>
             <div className="hx-ql-ico"><BookOpen size={22} /></div>
             <span className="hx-ql-label">Tất cả</span>
           </button>
-          {/* Các danh mục từ DB */}
           {(categories || []).map(c => (
             <button
               key={c.loai_sach_id}
@@ -215,6 +248,7 @@ const Home = () => {
           ))}
         </div>
       </div>
+
       <div className="hx-wrap">
         <div className="hx-block">
           <SecHead
@@ -227,7 +261,6 @@ const Home = () => {
               <button className="hx-retry" onClick={() => { fetchNew(); fetchCats(); }}>
                 <RefreshCw size={13} /> Thử lại
               </button>
-              
             </div>
           ) : (
             <BookRow
@@ -238,7 +271,20 @@ const Home = () => {
           )}
         </div>
 
-        {/* ── Spotlight sections – chỉ hiện khi KHÔNG lọc danh mục ── */}
+         {!activeCat && recommendBooks.length > 0 && (
+          <div className="hx-block">
+            <SecHead
+              title="SÁCH GỢI Ý CHO BẠN"
+              linkTo="/category"
+            />
+            <BookRow
+              books={recommendBooks}
+              loading={loadingRecommend}
+              count={5}
+            />
+          </div>
+        )}
+
         {!activeCat && (spotCats || []).map((cat) => (
           <div key={cat.loai_sach_id} className="hx-block">
             <SecHead title={cat.ten_loai.toUpperCase()} linkTo={`/category?loai=${cat.loai_sach_id}`} />
@@ -246,7 +292,6 @@ const Home = () => {
           </div>
         ))}
 
-        {/* ── Newsletter ── */}
         <div className="hx-newsletter">
           <div className="hx-nl-left">
             <p className="hx-nl-title"> Đăng ký nhận ưu đãi độc quyền</p>
@@ -261,7 +306,7 @@ const Home = () => {
           </form>
         </div>
 
-      </div>{/* /hx-wrap */}
+      </div>
     </div>
   );
 };

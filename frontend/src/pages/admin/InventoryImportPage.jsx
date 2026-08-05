@@ -8,18 +8,21 @@ import toast from 'react-hot-toast';
 import '../../styles/inventory.css';
 
 const InventoryImportPage = () => {
-    // Tab state: 'history' or 'create'
     const [activeTab, setActiveTab] = useState('history');
 
-    // History list state
+    // History state
     const [history, setHistory] = useState([]);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [selectedPhieu, setSelectedPhieu] = useState(null);
     const [showDetailModal, setShowDetailModal] = useState(false);
 
-    // Book list for searchable select
+    // Book list & Supplier list for searchable select
     const [books, setBooks] = useState([]);
     const [loadingBooks, setLoadingBooks] = useState(false);
+    const [suppliers, setSuppliers] = useState([]);
+    const [supplierSearch, setSupplierSearch] = useState('');
+    const [selectedSupplierId, setSelectedSupplierId] = useState('');
+    const [openSupplierDropdown, setOpenSupplierDropdown] = useState(false);
 
     // Form state for creating Phieu Nhap
     const [ngayNhap, setNgayNhap] = useState(new Date().toISOString().split('T')[0]);
@@ -29,10 +32,10 @@ const InventoryImportPage = () => {
     ]);
     const [submitting, setSubmitting] = useState(false);
 
-    // Load initial data
     useEffect(() => {
         fetchHistory();
         fetchBooks();
+        fetchSuppliers();
     }, []);
 
     const fetchHistory = async () => {
@@ -58,12 +61,29 @@ const InventoryImportPage = () => {
             const res = await AdminAPI.getBooks({ size: 1000 });
             if (res && res.content) {
                 setBooks(res.content);
+            } else if (Array.isArray(res)) {
+                setBooks(res);
             }
         } catch (error) {
             console.error('Lỗi tải danh mục sách:', error);
         } finally {
             setLoadingBooks(false);
         }
+    };
+
+    const fetchSuppliers = async () => {
+        try {
+            const res = await AdminAPI.getNhaCungCap();
+            const data = res.data?.data || res.data || res;
+            setSuppliers(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error('Lỗi tải nhà cung cấp:', error);
+        }
+    };
+
+    const handleViewDetail = (phieu) => {
+        setSelectedPhieu(phieu);
+        setShowDetailModal(true);
     };
 
     const handleAddRow = () => {
@@ -132,7 +152,10 @@ const InventoryImportPage = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
+        if (!selectedSupplierId) {
+                toast.error("Vui lòng chọn nhà cung cấp");
+                return;
+        }
         for (let i = 0; i < chiTiet.length; i++) {
             if (!chiTiet[i].sach_id) {
                 toast.error(`Vui lòng chọn sách cho dòng thứ ${i + 1}`);
@@ -147,6 +170,7 @@ const InventoryImportPage = () => {
         try {
             setSubmitting(true);
             const payload = {
+                nha_cung_cap: selectedSupplierId,
                 ngay_nhap: ngayNhap,
                 ghi_chu: ghiChu,
                 chi_tiet: chiTiet.map(item => ({
@@ -160,6 +184,8 @@ const InventoryImportPage = () => {
             toast.success("Tạo phiếu nhập kho thành công!");
 
             setNgayNhap(new Date().toISOString().split('T')[0]);
+            setSelectedSupplierId('');
+            setSupplierSearch('');
             setGhiChu('');
             setChiTiet([{ sach_id: '', ten_sach: '', search_query: '', so_luong: 1, don_gia_nhap: 0, open_dropdown: false }]);
 
@@ -173,15 +199,16 @@ const InventoryImportPage = () => {
             setSubmitting(false);
         }
     };
-
-    const handleViewDetail = (phieu) => {
-        setSelectedPhieu(phieu);
-        setShowDetailModal(true);
-    };
+    console.log(suppliers);
+    const filteredSuppliers = suppliers.filter(item =>
+        (item.ten_ncc || "")
+            .toLowerCase()
+            .includes((supplierSearch || "").toLowerCase())
+    );
 
     return (
         <div className="animate-in">
-            {/* Header section (Using Admin style layout) */}
+            {/* Header section */}
             <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', flexWrap: 'wrap', gap: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginRight: 'auto' }}>
                     <h3 style={{ margin: 0, fontWeight: 500, fontSize: '18px', color: 'var(--admin-text-head)' }}>Quản Lý Nhập Kho</h3>
@@ -309,13 +336,78 @@ const InventoryImportPage = () => {
                             <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 <FileText size={14} color="var(--admin-text-muted)" /> Ghi Chú / Nhà Cung Cấp
                             </label>
+                            <div className="inventory-combobox">
+
                             <input
                                 type="text"
                                 className="form-control"
-                                placeholder="Ví dụ: Nhập kho nhà sách Kim Đồng, Người giao: Nguyễn Văn A..."
-                                value={ghiChu}
-                                onChange={(e) => setGhiChu(e.target.value)}
+                                placeholder="Tìm nhà cung cấp..."
+                                value={supplierSearch}
+                                onChange={(e) => {
+                                    setSupplierSearch(e.target.value);
+                                    setOpenSupplierDropdown(true);
+                                }}
+                                onFocus={() => setOpenSupplierDropdown(true)}
+                                onBlur={() => {
+                                    setTimeout(() => {
+                                        setOpenSupplierDropdown(false);
+                                    }, 200);
+                                }}
                             />
+
+                            {
+                                openSupplierDropdown && (
+                                    <div className="inventory-combobox-dropdown">
+
+                                        {
+                                            filteredSuppliers.length === 0 ? (
+
+                                                <div className="inventory-combobox-item">
+                                                    Không tìm thấy nhà cung cấp
+                                                </div>
+
+                                            ) : (
+
+                                                filteredSuppliers.map(item => (
+
+                                                    <div
+                                                        key={item.id}
+                                                        className="inventory-combobox-item"
+                                                        onMouseDown={() => {
+
+                                                            setSelectedSupplierId(item.ncc_id);
+                                                            setSupplierSearch(item.ten_ncc);
+
+                                                            setOpenSupplierDropdown(false);
+
+                                                        }}
+                                                    >
+
+                                                        <div>
+                                                            <div style={{ fontWeight: 600 }}>
+                                                                {item.ten_ncc}
+                                                            </div>
+
+                                                            <div style={{
+                                                                fontSize: "12px",
+                                                                color: "#666"
+                                                            }}>
+                                                                {item.so_dien_thoai}
+                                                            </div>
+                                                        </div>
+
+                                                    </div>
+
+                                                ))
+
+                                            )
+                                        }
+
+                                    </div>
+                                )
+                            }
+
+                        </div>
                         </div>
                     </div>
 
@@ -324,12 +416,11 @@ const InventoryImportPage = () => {
                             Danh Sách Sách Nhập Kho
                         </h4>
 
-                        {/* Detail rows */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             {chiTiet.map((row, index) => {
                                 const filteredBooks = books.filter(b =>
-                                (b?.tenSach || '').toLowerCase().includes((row.search_query || '').toLowerCase())||
-                                (b?.tacGia?.ten || '').toLowerCase().includes((row.search_query || '').toLowerCase())
+                                    (b?.tenSach || '').toLowerCase().includes((row.search_query || '').toLowerCase()) ||
+                                    (b?.tacGia?.ten || '').toLowerCase().includes((row.search_query || '').toLowerCase())
                                 ).slice(0, 5);
                                 return (
                                     <div
@@ -344,7 +435,6 @@ const InventoryImportPage = () => {
                                             borderRadius: 'var(--admin-radius)'
                                         }}
                                     >
-                                        {/* Book Select Search Column */}
                                         <div className="inventory-combobox" style={{ margin: 0 }}>
                                             <label className="form-label" style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--admin-text-muted)', marginBottom: '4px' }}>
                                                 Tên Sách / Tác Giả
@@ -367,7 +457,6 @@ const InventoryImportPage = () => {
                                                 <Search size={14} style={{ position: 'absolute', right: '10px', color: 'var(--admin-text-light)' }} />
                                             </div>
 
-                                            {/* Dropdown overlay */}
                                             {row.open_dropdown && (
                                                 <div className="inventory-combobox-dropdown" style={{ borderRadius: 'var(--admin-radius)' }}>
                                                     {loadingBooks ? (
@@ -397,6 +486,7 @@ const InventoryImportPage = () => {
                                                 </div>
                                             )}
                                         </div>
+
                                         <div className="form-group" style={{ margin: 0 }}>
                                             <label className="form-label" style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--admin-text-muted)', marginBottom: '4px' }}>
                                                 Số Lượng
@@ -411,7 +501,6 @@ const InventoryImportPage = () => {
                                             />
                                         </div>
 
-                                        {/* Unit Price Column */}
                                         <div className="form-group" style={{ margin: 0 }}>
                                             <label className="form-label" style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--admin-text-muted)', marginBottom: '4px' }}>
                                                 Giá Nhập (đ)
@@ -426,7 +515,6 @@ const InventoryImportPage = () => {
                                             />
                                         </div>
 
-                                        {/* Total Column */}
                                         <div className="form-group" style={{ margin: 0 }}>
                                             <label className="form-label" style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--admin-text-muted)', marginBottom: '4px' }}>
                                                 Thành Tiền
@@ -436,7 +524,6 @@ const InventoryImportPage = () => {
                                             </div>
                                         </div>
 
-                                        {/* Delete Action Column */}
                                         <div style={{ height: '100%', display: 'flex', alignItems: 'center' }}>
                                             <button
                                                 type="button"
@@ -453,7 +540,6 @@ const InventoryImportPage = () => {
                             })}
                         </div>
 
-                        {/* Summary Footer */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px', borderTop: '1px dashed var(--admin-divider)', paddingTop: '20px' }}>
                             <button
                                 type="button"
@@ -495,9 +581,9 @@ const InventoryImportPage = () => {
             {/* DETAIL MODAL */}
             {showDetailModal && selectedPhieu && (
                 <div className="admin-modal-overlay" onClick={() => setShowDetailModal(false)}>
-                    <div className="admin-modal-content animate-in" style={{ maxWidth: '650px' }} onClick={(e) => e.stopPropagation()}>
+                    <div className="admin-modal-content animate-in" style={{ maxWidth: '750px' }} onClick={(e) => e.stopPropagation()}>
                         {/* Modal Header */}
-                        <div className="inventory-modal-header" style={{ borderBottom: '1px solid var(--admin-divider)' }}>
+                        <div className="inventory-modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--admin-divider)', paddingBottom: '12px' }}>
                             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--admin-text-head)' }}>
                                 Chi Tiết Phiếu Nhập Kho #{selectedPhieu.phieu_nhap_id}
                             </h3>
@@ -510,22 +596,22 @@ const InventoryImportPage = () => {
                         </div>
 
                         {/* Modal Body */}
-                        <div className="inventory-modal-body" style={{ padding: '24px' }}>
+                        <div className="inventory-modal-body" style={{ padding: '24px', maxHeight: '70vh', overflowY: 'auto' }}>
                             <div className="inventory-modal-info-box" style={{ background: 'var(--admin-bg-ash)', border: '1px solid var(--admin-divider)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', padding: '16px', borderRadius: 'var(--admin-radius)', marginBottom: '24px' }}>
                                 <div className="inventory-modal-info-item">
-                                    <span className="inventory-modal-info-label">Ngày Nhập Kho</span>
-                                    <span className="inventory-modal-info-value" style={{ color: 'var(--admin-text-head)' }}>
+                                    <span className="inventory-modal-info-label" style={{ display: 'block', fontSize: '11px', color: 'var(--admin-text-muted)' }}>Ngày Nhập Kho</span>
+                                    <span className="inventory-modal-info-value" style={{ color: 'var(--admin-text-head)', fontWeight: 500 }}>
                                         {new Date(selectedPhieu.ngay_nhap).toLocaleDateString('vi-VN')}
                                     </span>
                                 </div>
                                 <div className="inventory-modal-info-item">
-                                    <span className="inventory-modal-info-label">Tổng Tiền Lô Hàng</span>
-                                    <span className="inventory-modal-info-value" style={{ color: '#10b981' }}>
+                                    <span className="inventory-modal-info-label" style={{ display: 'block', fontSize: '11px', color: 'var(--admin-text-muted)' }}>Tổng Tiền Lô Hàng</span>
+                                    <span className="inventory-modal-info-value" style={{ color: '#10b981', fontWeight: 600 }}>
                                         {formatCurrency(selectedPhieu.tong_tien)}
                                     </span>
                                 </div>
                                 <div className="inventory-modal-info-item" style={{ gridColumn: 'span 2' }}>
-                                    <span className="inventory-modal-info-label">Ghi Chú / Nguồn hàng</span>
+                                    <span className="inventory-modal-info-label" style={{ display: 'block', fontSize: '11px', color: 'var(--admin-text-muted)' }}>Ghi Chú / Nguồn hàng</span>
                                     <span className="inventory-modal-info-value" style={{ fontWeight: 'normal', color: 'var(--admin-text-body)' }}>
                                         {selectedPhieu.ghi_chu || <em>Không có ghi chú nào</em>}
                                     </span>
@@ -536,47 +622,34 @@ const InventoryImportPage = () => {
                                 Danh sách sách thực tế ({selectedPhieu.chi_tiet?.length || 0})
                             </h4>
 
-                            <div className="inventory-modal-items-list" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                {selectedPhieu.chi_tiet?.map((item, index) => {
-                                    const sach = item.sach || {};
-                                    return (
-                                        <div key={item.chi_tiet_phieu_nhap_id || index} className="inventory-modal-item-row" style={{ borderRadius: 'var(--admin-radius)' }}>
-                                            {sach.anh_bia ? (
-                                                <img src={sach.anh_bia} alt={sach.ten_sach} style={{ width: '36px', height: '50px', objectFit: 'cover', borderRadius: 'var(--admin-radius)', background: '#e2e8f0' }} />
-                                            ) : (
-                                                <div style={{ width: '36px', height: '50px', background: '#e2e8f0', borderRadius: 'var(--admin-radius)' }} />
-                                            )}
-                                            <div className="inventory-modal-item-info">
-                                                <div className="inventory-modal-item-title">
-                                                    {sach.ten_sach || `Sách (Mã: ${item.sach_id})`}
-                                                </div>
-                                                <div className="inventory-modal-item-author">
-                                                    Tác giả: {sach.tac_gia || 'N/A'}
-                                                </div>
-                                            </div>
-                                            <div className="inventory-modal-item-qty-price">
-                                                <div className="inventory-modal-item-math">
-                                                    {item.so_luong} cuốn × {formatCurrency(item.don_gia_nhap)}
-                                                </div>
-                                                <div className="inventory-modal-item-total">
-                                                    {formatCurrency(item.so_luong * item.don_gia_nhap)}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* Modal Footer */}
-                        <div className="inventory-modal-footer" style={{ borderTop: '1px solid var(--admin-divider)', padding: '16px 24px' }}>
-                            <button
-                                onClick={() => setShowDetailModal(false)}
-                                className="btn btn-secondary"
-                                style={{ minHeight: '38px' }}
-                            >
-                                Đóng lại
-                            </button>
+                            <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr>
+                                        <th style={{ textAlign: 'left', padding: '8px' }}>Tên Sách</th>
+                                        <th style={{ textAlign: 'center', padding: '8px' }}>Số Lượng</th>
+                                        <th style={{ textAlign: 'right', padding: '8px' }}>Đơn Giá Nhập</th>
+                                        <th style={{ textAlign: 'right', padding: '8px' }}>Thành Tiền</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {selectedPhieu.chi_tiet?.map((item, idx) => (
+                                        <tr key={idx} style={{ borderBottom: '1px solid var(--admin-divider)' }}>
+                                            <td style={{ padding: '10px 8px', fontWeight: 500, color: 'var(--admin-text-head)' }}>
+                                                {item.sach?.tenSach || item.ten_sach || `Sách ID: ${item.sach_id}`}
+                                            </td>
+                                            <td style={{ textAlign: 'center', padding: '10px 8px' }}>
+                                                {item.so_luong}
+                                            </td>
+                                            <td style={{ textAlign: 'right', padding: '10px 8px' }}>
+                                                {formatCurrency(item.don_gia_nhap)}
+                                            </td>
+                                            <td style={{ textAlign: 'right', padding: '10px 8px', fontWeight: 600, color: '#10b981' }}>
+                                                {formatCurrency(item.so_luong * item.don_gia_nhap)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -584,5 +657,4 @@ const InventoryImportPage = () => {
         </div>
     );
 };
-
 export default InventoryImportPage;

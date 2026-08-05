@@ -16,9 +16,7 @@ class ChienDichController extends Controller
         ->update([
             'trang_thai' => 0
         ]);
-
         $chienDichs = ChienDich::all();
-
         return response()->json([
             'success' => true,
             'data' => $chienDichs
@@ -59,6 +57,7 @@ class ChienDichController extends Controller
             'mo_ta' => 'nullable|string',
             'ngay_bat_dau' => 'required|date',
             'ngay_ket_thuc' => 'required|date|after_or_equal:ngay_bat_dau'
+            
         ]);
 
         $chienDich->update($validated);
@@ -80,5 +79,22 @@ class ChienDichController extends Controller
             'message' => 'Xóa chiến dịch thành công'
         ]);
     }
+    public function updateStatus(Request $request, $id)
+    {
+        $chienDich = ChienDich::findOrFail($id);
 
+        $validated = $request->validate([
+            'trang_thai' => 'required|in:0,1'
+        ]);
+
+        $chienDich->update([
+            'trang_thai' => $validated['trang_thai']
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Cập nhật trạng thái chiến dịch thành công',
+            'data' => $chienDich
+        ]);
+    }
 }

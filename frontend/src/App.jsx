@@ -27,7 +27,8 @@ import AdminApp from './pages/admin/AdminApp';
 import ProtectedRoute from './components/ProtectedRoute';
 import PaymentGateway from './pages/user/Payment';
 import InventoryImportPage from './pages/admin/InventoryImportPage';
-import InventoryExportPage from './pages/admin/InventoryExportPage';const MainLayout = ({ children }) => {
+import InventoryExportPage from './pages/admin/InventoryExportPage';
+const MainLayout = ({ children }) => {
   const location = useLocation();
   const isAdminPath = location.pathname.startsWith('/admin');
 

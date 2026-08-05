@@ -58,7 +58,6 @@ class TacGiaController
             ], 500);
         }
     }
-    // Xem chi tiết
     public function show($id): JsonResponse
     {
         $tacGia = TacGia::findOrFail($id);

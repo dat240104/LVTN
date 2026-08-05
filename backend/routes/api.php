@@ -19,6 +19,7 @@ use App\Http\Controllers\API\NhanVienController;
 use App\Http\Controllers\API\PhieuNhapController;
 use App\Http\Controllers\API\PhieuXuatController;
 use App\Http\Controllers\API\PhuongThucThanhToanController;
+use App\Http\Controllers\API\RecommendationController;
 use App\Http\Controllers\API\TacGiaController;
 
 Route::post('/login',[AuthController::class,'login']); //v
@@ -26,8 +27,10 @@ Route::post('/register',[AuthController::class,'register']);//v
 Route::post('/registerNhanVien', [AuthController::class, 'registerNhanVien']);//v
 Route::get('/sach/filter', [SachController::class, 'filter']);//v
 Route::get('/sach/search', [SachController::class, 'search']);//v
+Route::get('/sach/suggest', [SachController::class, 'suggest']);
 Route::get('/sach', [SachController::class, 'index']);//v
 Route::get('/sach/{id}', [SachController::class, 'show']);//v
+Route::get('/ton-kho', [SachController::class, 'tonKho']);
 
 Route::get('/loaisach', [LoaiSachController::class, 'index']);//v
 Route::get('/loaisach/{id}', [LoaiSachController::class, 'show']);//v
@@ -36,17 +39,24 @@ route::post('/themloainguoidung', [LoaiNguoiDungController::class, 'store']);//v
 route::get('/chitietloainguoidung/{id}', [LoaiNguoiDungController::class, 'show']);
 route::put('/sualoainguoidung/{id}', [LoaiNguoiDungController::class, 'update']);//v
 route::delete('/xoaloainguoidung/{id}', [LoaiNguoiDungController::class, 'destroy']);//v
-
+Route::post('/adminStoreOrder', [DonhangController::class, 'adminStoreOrder']);
 route::post('/themphuongthuc', [PhuongThucThanhToanController::class, 'store']);//v
 Route::get('/tacgia/search', [TacGiaController::class, 'search']);
 Route::get('/nhacungcap/search', [NhaCungCapController::class, 'search']);
+Route::get('/donhang/search', [DonHangController::class, 'searchOrder']);
+
+ //sepay
+Route::post('/webhook/sepay', [DonHangController::class, 'handleSePayWebhook']);
+
 Route::middleware('auth:sanctum')->group(function () {
     //admin
     Route::get('/nguoidung', [AdminController::class, 'index']);//v
+    Route::get('/admin/revenue-stats', [AdminController::class, 'getRevenueStats']);
+
     //nhanvien
     
     // người dùng
-    
+    Route::get('/nguoidung/search', [KhachHangController::class, 'findByPhone']);
     Route::get('/nguoidung/{id}', [KhachHangController::class, 'show']);//v
     Route::put('/nguoidung/{id}', [KhachHangController::class, 'update']);
     Route::delete('/nguoidung/{id}', [KhachHangController::class, 'destroy']);
@@ -96,6 +106,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/donhang/{id}', [DonhangController::class, 'show']);
     Route::delete('/donhang/{id}', [DonhangController::class, 'huydon']);
     Route::patch('/donhang/{id}', [DonhangController::class, 'updateStatus']);
+    Route::get('/donhang/status-trans/{tempSessionId}', [DonHangController::class, 'checkPaymentStatus']);
+    Route::delete('/donhang/cancel-expired/{id}', [DonHangController::class, 'cancelExpiredOrder']);
+    Route::post('/donhang/initTrans',[DonHangController::class,'initTrans']);
     // tac gia
     Route::get('/tacgia', [TacGiaController::class, 'index']);
     Route::post('/tacgia', [TacGiaController::class, 'store']);
@@ -114,6 +127,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/chiendich/{id}', [ChienDichController::class, 'show']);
     Route::put('/chiendich/{id}', [ChienDichController::class, 'update']);
     Route::delete('/chiendich/{id}', [ChienDichController::class, 'destroy']);
+    Route::put('/chiendich/{id}/status', [ChienDichController::class, 'updateStatus']);
     // quản lý mã giảm giá
     Route::get('/magiamgia/available',[MaGiamGiaController::class, 'getAvailableCoupons']);
     Route::get('/magiamgia/check/{code}',[MaGiamGiaController::class,'checkCoupon']);
@@ -126,8 +140,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/chitietgiohang/them', [GioHang_ItemController::class, 'themVaoGio']);//v
     Route::put('/chitietgiohang/{sach}', [GioHang_ItemController::class, 'capNhatSoLuong']);//v
     Route::delete('/chitietgiohang/{sach}', [GioHang_ItemController::class, 'xoaChiTiet']);//v
-    //sepay
-    Route::post('/webhook/sepay', [DonHangController::class, 'handleSePayWebhook']);
+    //gemini 
+    Route::get('/recommend', [RecommendationController::class, 'recommend']);
 });
 
 

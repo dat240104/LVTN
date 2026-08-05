@@ -16,6 +16,14 @@ import './ProductDetail.css';
 
 const fmt = (n) => new Intl.NumberFormat('vi-VN').format(n || 0) + '₫';
 
+// Helper hiển thị tên tác giả an toàn (vì là mảng object từ belongsToMany)
+const renderTacGia = (tacGiaData) => {
+  if (Array.isArray(tacGiaData)) {
+    return tacGiaData.map(t => t.ten_tac_gia).join(', ');
+  }
+  return tacGiaData || '';
+};
+
 /* ══════════════ Skeleton ══════════════ */
 const Skeleton = () => (
   <div className="pd3-root">
@@ -65,28 +73,36 @@ const ErrorUI = ({ onRetry }) => (
 );
 
 /* ══════════════ Related Card ══════════════ */
-const RelCard = ({ sach }) => (
-  <Link to={`/product/${sach?.sach_id}`} className="pd3-rel-card">
-    <div className="pd3-rel-img">
-      <img
-        src={getImageUrl(sach.anh_bia)}
-        alt={sach.ten_sach}
-        loading="lazy"
-        onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/400x600/e2e8f0/475569?text=Chua+co+anh'; }}
-      />
-      {Number(sach.so_luong_ton) <= 0 && <span className="pd3-oos-badge">Hết hàng</span>}
-    </div>
-    <div className="pd3-rel-body">
-      <p className="pd3-rel-name">{sach.ten_sach}</p>
-      {sach.tac_gia && <p className="pd3-rel-author">{sach.tac_gia}</p>}
-      <p className="pd3-rel-price">{fmt(sach.gia)}</p>
-    </div>
-  </Link>
-);
+const RelCard = ({ sach }) => {
+  const price = Number(sach.gia_ban) > 0 ? Number(sach.gia_ban) : Number(sach.gia);
+  const hasDisc = Number(sach.gia_ban) > 0 && Number(sach.gia_ban) < Number(sach.gia);
+
+  return (
+    <Link to={`/product/${sach?.sach_id}`} className="pd3-rel-card">
+      <div className="pd3-rel-img">
+        <img
+          src={getImageUrl(sach.anh_bia)}
+          alt={sach.ten_sach}
+          loading="lazy"
+          onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/400x600/e2e8f0/475569?text=Chua+co+anh'; }}
+        />
+        {Number(sach.so_luong_ton) <= 0 && <span className="pd3-oos-badge">Hết hàng</span>}
+      </div>
+      <div className="pd3-rel-body">
+        <p className="pd3-rel-name">{sach.ten_sach}</p>
+        {sach.tac_gia && <p className="pd3-rel-author">{renderTacGia(sach.tac_gia)}</p>}
+        <div className="pd3-rel-price-row" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <p className="pd3-rel-price" style={{ color: '#e53e3e', fontWeight: 'bold' }}>{fmt(price)}</p>
+          {hasDisc && <p className="pd3-rel-price-old" style={{ textDecoration: 'line-through', color: '#888', fontSize: '0.85rem' }}>{fmt(sach.gia)}</p>}
+        </div>
+      </div>
+    </Link>
+  );
+};
 
 /* ══════════════ Main Component ══════════════ */
 const ProductDetail = () => {
-  const { id }        = useParams();
+  const { id }       = useParams();
   const navigate      = useNavigate();
   const { user }      = useAuth();
   const { fetchCart } = useCart();
@@ -104,12 +120,15 @@ const ProductDetail = () => {
     setLoad(true); setError(false);
     try {
       const res = await bookAPI.getDetail(id);
+          console.log("Dữ liệu chi tiết sản phẩm trả về từ API:", res);
+
       if (res.success && res.data) {
         const data = res.data;
         setBook(data);
-        if (data.loai_sach_id) {
+        if (data.loai_sach_id || data.loai_sach) {
+          const loaiId = data.loai_sach_id || data.loai_sach;
           setLoadRel(true);
-          bookAPI.getFiltered({ loai_sach_id: data.loai_sach_id, size: 6 })
+          bookAPI.getFiltered({ loai_sach_id: loaiId, size: 6 })
             .then(r => {
               if (r.success) {
                 const list = r.data || [];
@@ -136,15 +155,12 @@ const ProductDetail = () => {
     navigate('/login'); 
   };
 
-  /* ── Thêm vào giỏ (Đã sửa lỗi an toàn tránh crash UI và map đúng id) ── */
   const handleAdd = async () => {
-    if (!user) return needLogin(); // Chặn ngay từ đầu nếu chưa đăng nhập tránh lỗi 401
+    if (!user) return needLogin();
     if (!book) return;
 
     setAdding(true);
     try {
-      console.log(">>> [DEBUG ADD TO CART] Đang gửi sách có ID:", book.sach_id);
-      
       const response = await cartAPI.addToCart({
         sach_id: book.sach_id,
         so_luong: qty || 1
@@ -152,12 +168,11 @@ const ProductDetail = () => {
 
       if (response && response.success) {
         toast.success("Thêm vào giỏ hàng thành công!");
-        if (fetchCart) await fetchCart(); // Cập nhật lại số lượng badge trên Header
+        if (fetchCart) await fetchCart();
       } else {
         toast.error(response?.message || "Không thể thêm vào giỏ hàng.");
       }
     } catch (error) {
-      console.error("❌ [DEBUG ADD TO CART ERROR]:", error);
       if (error.response && error.response.status === 401) {
         needLogin();
       } else if (error.response && error.response.data) {
@@ -177,7 +192,7 @@ const ProductDetail = () => {
     setBuying(true);
     try {
       const res = await cartAPI.addToCart({ 
-        sach_id: book.sach_id, // Đồng bộ trường sach_id nhất quán với BE
+        sach_id: book.sach_id,
         so_luong: qty 
       });
       
@@ -199,8 +214,11 @@ const ProductDetail = () => {
 
   const isNgungBan  = Number(book.trang_thai) === 0;
   const oos         = Number(book.so_luong_ton) <= 0 || isNgungBan;
-  const price       = book.gia_ban || book.gia || 0;
-  const hasDisc     = book.gia_ban && book.gia && book.gia_ban < book.gia;
+  
+  // Tính toán giá hiển thị chính xác dựa vào gia_ban và gia gốc
+  const finalPrice  = Number(book.gia_ban) > 0 ? Number(book.gia_ban) : Number(book.gia);
+  const hasDisc     = Number(book.gia_ban) > 0 && Number(book.gia_ban) < Number(book.gia);
+  const tacGiaStr   = renderTacGia(book.tac_gia);
 
   return (
     <div className="pd3-root">
@@ -240,10 +258,10 @@ const ProductDetail = () => {
               <h1 className="pd3-title">{book.ten_sach}</h1>
 
               <div className="pd3-meta">
-                {book.tac_gia && (
-                  <span>Tác giả: <strong>{book.tac_gia}</strong></span>
+                {tacGiaStr && (
+                  <span>Tác giả: <strong>{tacGiaStr}</strong></span>
                 )}
-                {book.tac_gia && book.nha_xuat_ban && <span className="pd3-dot">·</span>}
+                {tacGiaStr && book.nha_xuat_ban && <span className="pd3-dot">·</span>}
                 {book.nha_xuat_ban && (
                   <span>NXB: <strong>{book.nha_xuat_ban}</strong></span>
                 )}
@@ -251,9 +269,9 @@ const ProductDetail = () => {
 
               <div className="pd3-hline" />
 
-              <div className="pd3-price-row">
-                <span className="pd3-price">{fmt(price)}</span>
-                {hasDisc && <span className="pd3-price-old">{fmt(book.gia)}</span>}
+              <div className="pd3-price-row" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="pd3-price" style={{ fontSize: '1.8rem', fontWeight: '700', color: '#e53e3e' }}>{fmt(finalPrice)}</span>
+                {hasDisc && <span className="pd3-price-old" style={{ textDecoration: 'line-through', color: '#a0aec0', fontSize: '1.1rem' }}>{fmt(book.gia)}</span>}
               </div>
 
               <div className={`pd3-stock${oos ? ' oos' : ''}`}>
@@ -313,70 +331,68 @@ const ProductDetail = () => {
           </div>
         </div>
         <div className="pd3-detail-card">
-          {(book.so_trang || book.trong_luong || book.kich_thuoc || book.loaisach || book.tac_gia || book.nha_xuat_ban) && (
-            <div className="pd3-specs-wrap">
-              <h2 className="pd3-section-title">
-                <span className="pd3-title-bar" />
-                Thông tin chi tiết
-              </h2>
-              <table className="pd3-specs">
-                <tbody>
-                  {book.loaisach?.ten_loai && (
-                    <tr>
-                      <td><Layers size={13}/> Thể loại</td>
-                      <td>{book.loaisach.ten_loai}</td>
-                    </tr>
-                  )}
-
-                  {book.tac_gia && (
-                    <tr>
-                      <td><BookOpen size={13}/> Tác giả</td>
-                      <td>{book.tac_gia}</td>
-                    </tr>
-                  )}
-
-                  {book.nha_xuat_ban && (
-                    <tr>
-                      <td><BookOpen size={13}/> Nhà xuất bản</td>
-                      <td>{book.nha_xuat_ban}</td>
-                    </tr>
-                  )}
-
-                  {Boolean(book.so_trang) && (
-                    <tr>
-                      <td><Hash size={13}/> Số trang</td>
-                      <td>{book.so_trang} trang</td>
-                    </tr>
-                  )}
-
-                  {Boolean(book.kich_thuoc) && (
-                    <tr>
-                      <td><Maximize2 size={13}/> Kích thước</td>
-                      <td>{book.kich_thuoc}</td>
-                    </tr>
-                  )}
-
-                  {Boolean(book.trong_luong) && (
-                    <tr>
-                      <td><Scale size={13}/> Trọng lượng</td>
-                      <td>{book.trong_luong}g</td>
-                    </tr>
-                  )}
-
+          <div className="pd3-specs-wrap">
+            <h2 className="pd3-section-title">
+              <span className="pd3-title-bar" />
+              Thông tin chi tiết
+            </h2>
+            <table className="pd3-specs">
+              <tbody>
+                {book.nha_cung_cap && (
                   <tr>
-                    <td><Package size={13}/> Tình trạng</td>
-                    <td style={{ color: oos ? '#dc2626' : '#059669', fontWeight: 600 }}>
-                      {isNgungBan
-                        ? 'Ngưng bán'
-                        : oos
-                          ? 'Hết hàng'
-                          : `Còn ${book.so_luong_ton} cuốn`}
-                    </td>
+                    <td>Tên Nhà Cung Cấp</td>
+                    <td>{book.nha_cung_cap}</td>
                   </tr>
-                </tbody>
-              </table>
-            </div>
-          )}
+                )}
+                {tacGiaStr && (
+                  <tr>
+                    <td>Tác giả</td>
+                    <td>{tacGiaStr}</td>
+                  </tr>
+                )}
+                {book.nha_xuat_ban && (
+                  <tr>
+                    <td>Nhà xuất bản</td>
+                    <td>{book.nha_xuat_ban}</td>
+                  </tr>
+                )}
+                {book.loai_sach?.ten_loai && (
+                  <tr>
+                    <td>Thể loại</td>
+                    <td>{book.loai_sach?.ten_loai}</td>
+                  </tr>
+                )}
+                {Boolean(book.trong_luong) && (
+                  <tr>
+                    <td>Trọng lượng (gr)</td>
+                    <td>{book.trong_luong}</td>
+                  </tr>
+                )}
+                {Boolean(book.chieu_dai || book.chieu_rong || book.chieu_cao) && (
+                  <tr>
+                    <td>Kích thước (D x R x C)</td>
+                    <td>{parseFloat(book.chieu_dai)} x {parseFloat(book.chieu_rong)} x {parseFloat(book.chieu_cao)}cm</td>
+                  </tr>
+                )}
+                {Boolean(book.so_trang) && (
+                  <tr>
+                    <td>Số trang</td>
+                    <td>{book.so_trang}</td>
+                  </tr>
+                )}
+                <tr>
+                  <td>Tình trạng</td>
+                  <td style={{ color: oos ? '#dc2626' : '#059669', fontWeight: 600 }}>
+                    {isNgungBan
+                      ? 'Ngưng bán'
+                      : oos
+                        ? 'Hết hàng'
+                        : `Còn ${book.so_luong_ton} cuốn`}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           {book.mo_ta && <div className="pd3-card-div" />}
 
@@ -422,7 +438,7 @@ const ProductDetail = () => {
               }
             </div>
           </div>
-        )}
+        )}  
 
       </div>
     </div>

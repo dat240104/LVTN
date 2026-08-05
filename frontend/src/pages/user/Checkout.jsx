@@ -1,9 +1,10 @@
+// src/pages/Checkout/Checkout.jsx
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
-import { orderAPI, userAPI,couponAPI } from '../../services/userService';
+import { orderAPI, couponAPI } from '../../services/userService';
 import {
   User, Phone, MapPin, MessageSquare, CreditCard, Truck,
   CheckCircle2, ShoppingCart, Loader, AlertCircle
@@ -21,9 +22,9 @@ const validators = {
   dia_chi_giao_hang: (v) => v.trim().length >= 5 ? '' : 'Địa chỉ quá ngắn',
 };
 
-const Field = ({ ico: Ico, id, label, type='text', rows, form, errors, touched, onChange, onBlur }) => {
+const Field = ({ ico: Ico, id, label, type = 'text', rows, form, errors, touched, onChange, onBlur }) => {
   const err = touched[id] && errors[id];
-  const ok  = touched[id] && !errors[id];
+  const ok = touched[id] && !errors[id];
   return (
     <div className="ds-field">
       <label className="ds-label" htmlFor={id}>{label}</label>
@@ -37,11 +38,11 @@ const Field = ({ ico: Ico, id, label, type='text', rows, form, errors, touched, 
             value={form[id]} onChange={e => onChange(id, e.target.value)} onBlur={() => onBlur(id)}
           />
         ) : (
-           <input
-             id={id} type={type} className={`ds-input${err ? ' has-error' : ok ? ' is-valid' : ''}`}
-             placeholder={`Nhập ${label.toLowerCase()}...`}
-             value={form[id]} onChange={e => onChange(id, e.target.value)} onBlur={() => onBlur(id)}
-           />
+          <input
+            id={id} type={type} className={`ds-input${err ? ' has-error' : ok ? ' is-valid' : ''}`}
+            placeholder={`Nhập ${label.toLowerCase()}...`}
+            value={form[id]} onChange={e => onChange(id, e.target.value)} onBlur={() => onBlur(id)}
+          />
         )}
         {ok && !rows && <CheckCircle2 size={15} color="#059669" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />}
       </div>
@@ -50,79 +51,87 @@ const Field = ({ ico: Ico, id, label, type='text', rows, form, errors, touched, 
   );
 };
 
-  const Checkout = () => {
-    const { user, login: authLogin } = useAuth();
-    const { cartItems, loadingCart, fetchCart } = useCart();
-    const navigate = useNavigate();
-    const [orderResult, setOrderResult] = useState(null);
-    const [orderInfo, setOrderInfo] = useState(null);
-    const [submitting, setSubmitting] = useState(false);
-    const [payMethod, setPayMethod] = useState('ONLINE');
-    const [errors, setErrors] = useState({});
-    const [touched, setTouched] = useState({});
-    const [couponCode, setCouponCode] = useState('');
-    const [selectedCoupon, setSelectedCoupon] = useState(null);
-    const [discount, setDiscount] = useState(0);
-    const [showCoupons, setShowCoupons] = useState(false);
-    const [coupons, setCoupons] = useState([]);
-    const [form, setForm] = useState({
-      ten_nguoi_nhan: '',
-      sdt_nguoi_nhan: '',
-      dia_chi_giao_hang: '',
-      ghi_chu: '',
-    });
-    const handleApplyCoupon = async () => {
-      if (!couponCode.trim()) {
-          toast.error("Vui lòng nhập mã giảm giá");
-          return;
+const Checkout = () => {
+  const { user } = useAuth();
+  const { cartItems, loadingCart, fetchCart } = useCart();
+  const navigate = useNavigate();
+  
+  const [submitting, setSubmitting] = useState(false);
+  const [payMethod, setPayMethod] = useState('ONLINE');
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+  const [selectedCoupon, setSelectedCoupon] = useState(null);
+  const [discount, setDiscount] = useState(0);
+  const [showCoupons, setShowCoupons] = useState(false);
+  const [coupons, setCoupons] = useState([]);
+  
+  const [form, setForm] = useState({
+    ten_nguoi_nhan: '',
+    sdt_nguoi_nhan: '',
+    dia_chi_giao_hang: '',
+    ghi_chu: '',
+  });
+
+  const getFilteredItemPrice = (item) => {
+    const sach = item.sach || {};
+    
+    // Ưu tiên lấy don_gia nếu Backend đã tính sẵn hoặc lấy giá gốc của sách
+    let gia = Number(item.don_gia) || Number(sach.gia) || 0;
+    
+    // Kiểm tra thông tin chiến dịch nếu có từ API sách hoặc item giỏ hàng
+    const chienDich = sach.chienDich || item.chien_dich || sach.chien_dich;
+    if (chienDich) {
+      const trangThaiChienDich = Number(chienDich.trang_thai) || 0;
+      if (trangThaiChienDich === 1 && chienDich.phan_tram_giam) {
+        const phanTramGiam = Number(chienDich.phan_tram_giam);
+        const giaGoc = Number(sach.gia) || gia;
+        gia = giaGoc - (giaGoc * phanTramGiam / 100);
       }
-      try {
-          const res = await couponAPI.checkCoupon(couponCode);
-          if (!res.success) {
-              toast.error(res.message);
-              return;
-          }
-          setSelectedCoupon(res.data);
-          setDiscount(
-              total * res.data.phan_tram_giam / 100
-          );
-          toast.success("Áp dụng mã thành công");
-      } catch (err) {
-          toast.error(
-              err.response?.data?.message ||
-              "Mã giảm giá không hợp lệ"
-          );
-      }
+    }
+    
+    const qty = Number(item.so_luong) || 1;
+    return gia * qty;
   };
-    const handleShowCoupons = async () => {
-      try {
-          if (showCoupons) {
-              setShowCoupons(false);
-              return;
-          }
 
-          const res = await couponAPI.getAvailableCoupons();
+  const total = (cartItems || []).reduce((s, i) => {
+    const itemPrice = getFilteredItemPrice(i);
+    return s + (itemPrice > 0 ? itemPrice : parseFloat(i.thanh_tien || 0));
+  }, 0);
 
-          if (res.success) {
-              setCoupons(res.data);
-              setShowCoupons(true);
-          }
-      } catch (err) {
-          console.error(err);
-          toast.error('Không tải được danh sách khuyến mãi');
+  useEffect(() => {
+    if (selectedCoupon) {
+      const discountValue = (total * selectedCoupon.phan_tram_giam) / 100;
+      setDiscount(discountValue);
+    } else {
+      setDiscount(0);
+    }
+  }, [total, selectedCoupon]);
+
+  const handleShowCoupons = async () => {
+    try {
+      if (showCoupons) {
+        setShowCoupons(false);
+        return;
       }
+      const res = await couponAPI.getAvailableCoupons();
+      if (res.success) {
+        setCoupons(res.data);
+        setShowCoupons(true);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Không tải được danh sách khuyến mãi');
+    }
   };
     
-    const handleSelectCoupon = (coupon) => {
-      setSelectedCoupon(coupon);
-      const discountValue = total * coupon.phan_tram_giam / 100;
-      setDiscount(discountValue);
-      setShowCoupons(false);
-      toast.success(
-          `Đã áp dụng mã ${coupon.code}`
-      );
+  const handleSelectCoupon = (coupon) => {
+    setSelectedCoupon(coupon);
+    const discountValue = (total * coupon.phan_tram_giam) / 100;
+    setDiscount(discountValue);
+    setShowCoupons(false);
+    toast.success(`Đã áp dụng mã ${coupon.code}`);
   };
-  // Sync with user data when loaded
+
   useEffect(() => {
     if (user) {
       setForm({
@@ -133,6 +142,7 @@ const Field = ({ ico: Ico, id, label, type='text', rows, form, errors, touched, 
       });
     }
   }, [user]);
+
   const validateAll = () => {
     const newErrors = {};
     Object.keys(validators).forEach(k => {
@@ -149,48 +159,69 @@ const Field = ({ ico: Ico, id, label, type='text', rows, form, errors, touched, 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateAll() || !cartItems.length) return;
+    if (!validateAll() || !cartItems.length) {
+      toast.error('Vui lòng kiểm tra lại thông tin giao hàng và giỏ hàng');
+      return;
+    }
 
     setSubmitting(true);
     try {
-        const payload = {
-            ho_ten: form.ten_nguoi_nhan,
-            so_dien_thoai: form.sdt_nguoi_nhan,
-            dia_chi: form.dia_chi_giao_hang,
-            ghi_chu: form.ghi_chu,
-            phuong_thuc_thanh_toan: payMethod === 'ONLINE' ? 'TRANS' : 'COD',
-            ma_giam_gia:selectedCoupon?.ma_id || null,
-            so_tien_giam:discount
+      const finalPayableTotal = Math.max(0, total - discount);
+
+      if (payMethod === 'ONLINE') {
+        const onlinePayload = {
+          ho_ten: form.ten_nguoi_nhan,
+          so_dien_thoai: form.sdt_nguoi_nhan,
+          dia_chi: form.dia_chi_giao_hang,
+          ghi_chu: form.ghi_chu,
+          ma_giam_gia: selectedCoupon?.ma_id || null,
+          so_tien_giam: discount,
+          items: cartItems,
+          total: finalPayableTotal
         };
 
-        const res = await orderAPI.checkout(payload);
-
-      if (res && res.success) {
-          if (payMethod === 'ONLINE') {
-              navigate('/payment-gateway', {
-                  state: {
-                      orderId: res.don_hang_id,
-                      total: finalTotal,
-                      noi_dung: res.noi_dung_ck
-                  }
-              });
-          } else {
-              navigate('/confirm', { state: { orderId: res.don_hang_id } });
-          }
-            await fetchCart();
+        const res = await orderAPI.initTrans(onlinePayload);
+        if (res && (res.success === true || res.temp_session_id)) {
+          setSubmitting(false);
+          navigate('/payment-gateway', {
+            state: {
+              createdOrder: res,
+              total: res.so_tien || finalPayableTotal
+            }
+          });
         } else {
-            toast.error(res?.message || 'Có lỗi xảy ra');
+          toast.error(res?.message || 'Không thể khởi tạo giao dịch chuyển khoản');
+          setSubmitting(false);
         }
+      } else {
+        const orderPayload = {
+          ho_ten: form.ten_nguoi_nhan,
+          so_dien_thoai: form.sdt_nguoi_nhan,
+          dia_chi: form.dia_chi_giao_hang,
+          ghi_chu: form.ghi_chu,
+          phuong_thuc_thanh_toan: 'COD',
+          ma_giam_gia: selectedCoupon?.ma_id || null,
+          so_tien_giam: discount
+        };
+
+        const res = await orderAPI.checkout(orderPayload);
+        if (res && res.success) {
+          await fetchCart();
+          navigate('/confirm', { state: { orderId: res.don_hang_id } });
+        } else {
+          toast.error(res?.message || 'Có lỗi xảy ra khi tạo đơn hàng COD');
+          setSubmitting(false);
+        }
+      }
     } catch (err) {
-        toast.error(err.message || 'Lỗi hệ thống');
-    } finally {
-        setSubmitting(false);
+      console.error(err);
+      const errorMsg = err.response?.data?.message || err.message || 'Lỗi hệ thống không xác định';
+      toast.error(errorMsg);
+      setSubmitting(false);
     }
-};
+  };
 
-  const total =(cartItems || []).reduce((s, i) => s + parseFloat(i.thanh_tien || 0),0);
-  const finalTotal = total - discount;
-
+  const finalTotal = Math.max(0, total - discount);
 
   return (
     <div className="ds-page">
@@ -200,205 +231,176 @@ const Field = ({ ico: Ico, id, label, type='text', rows, form, errors, touched, 
         </div>
 
         <form onSubmit={handleSubmit} id="ck-form" noValidate className="ck-layout">
-          {/* LEFT COL */}
           <div className="ck-col-main">
-            {/* Delivery Info */}
-            <motion.div 
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="ds-card"
-            >
+            <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="ds-card">
               <h2 className="ds-card-title"><MapPin size={16} /> Thông tin giao hàng</h2>
               <div className="ck-card-bd">
                 <div className="ck-field-grid">
                   <Field id="ten_nguoi_nhan" label="Họ và tên người nhận" ico={User} form={form} errors={errors} touched={touched} onChange={handleChange} onBlur={handleBlur} />
-                  <Field id="sdt_nguoi_nhan" label="Số điện thoại"        ico={Phone} type="tel" form={form} errors={errors} touched={touched} onChange={handleChange} onBlur={handleBlur} />
+                  <Field id="sdt_nguoi_nhan" label="Số điện thoại" ico={Phone} type="tel" form={form} errors={errors} touched={touched} onChange={handleChange} onBlur={handleBlur} />
                 </div>
                 <Field id="dia_chi_giao_hang" label="Địa chỉ giao hàng" ico={MapPin} rows={3} form={form} errors={errors} touched={touched} onChange={handleChange} onBlur={handleBlur} />
-                <Field id="ghi_chu"         label="Ghi chú đơn hàng"    ico={MessageSquare} rows={2} form={form} errors={errors} touched={touched} onChange={handleChange} onBlur={handleBlur} />
+                <Field id="ghi_chu" label="Ghi chú đơn hàng" ico={MessageSquare} rows={2} form={form} errors={errors} touched={touched} onChange={handleChange} onBlur={handleBlur} />
               </div>
             </motion.div>
-            {/* Payment Method */}
-            <motion.div 
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-              className="ds-card"
-            >
+
+            <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }} className="ds-card">
               <h2 className="ds-card-title"><CreditCard size={16} /> Phương thức thanh toán</h2>
               <div className="ck-pay-bd">
                 <label className={`ck-pay-opt${payMethod === 'ONLINE' ? ' active' : ''}`}>
-                  <input
-                    type="radio" name="pay" checked={payMethod === 'ONLINE'}
-                    onChange={() => setPayMethod('ONLINE')} className="ck-pay-radio"
-                  />
+                  <input type="radio" name="pay" checked={payMethod === 'ONLINE'} onChange={() => setPayMethod('ONLINE')} className="ck-pay-radio" />
                   <span className="ck-pay-emoji">🏦</span>
                   <div className="ck-pay-txt">
                     <strong>Chuyển khoản / QR Code</strong>
-                    <span>Quét mã thanh toán nhanh chóng</span>
+                    <span>Quét mã thanh toán nhanh chóng qua cổng thanh toán</span>
                   </div>
                   {payMethod === 'ONLINE' && <CheckCircle2 size={18} color="#059669" className="ck-pay-chk" />}
                 </label>
 
                 <label className={`ck-pay-opt${payMethod === 'COD' ? ' active' : ''}`}>
-                  <input
-                    type="radio" name="pay" checked={payMethod === 'COD'}
-                    onChange={() => setPayMethod('COD')} className="ck-pay-radio"
-                  />
+                  <input type="radio" name="pay" checked={payMethod === 'COD'} onChange={() => setPayMethod('COD')} className="ck-pay-radio" />
                   <span className="ck-pay-emoji">🚚</span>
                   <div className="ck-pay-txt">
                     <strong>Thanh toán khi nhận hàng (COD)</strong>
-                    <span>Trả tiền mặt cho shipper</span>
+                    <span>Trả tiền mặt cho shipper khi nhận sách</span>
                   </div>
                   {payMethod === 'COD' && <CheckCircle2 size={18} color="#059669" className="ck-pay-chk" />}
                 </label>
 
-                {/* QR Code box */}
-               {payMethod === 'ONLINE' && (
-              <div className="ck-qr-box">
-                {orderResult ? (
-                  <div className="ck-qr-success">
-                    <p className="ck-qr-hdr">Quét mã để thanh toán đơn hàng #{orderResult.don_hang_id}</p>
-
-                    <div className="ck-qr-details">
-                      <div className="ck-qr-row">
-                        <span>Nội dung CK</span>
-                        <strong style={{color: '#dc2626'}}>{orderResult.noi_dung_ck}</strong>
-                      </div>
-                      <p style={{fontSize: '12px', color: '#666', marginTop: '5px'}}>
-                        *Vui lòng giữ nguyên nội dung chuyển khoản để hệ thống tự xác nhận.
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="ck-qr-placeholder">
-                    <p>Vui lòng nhấn "Xác nhận đặt hàng" để tạo mã QR thanh toán riêng cho đơn hàng của bạn.</p>
-                  </div>
-                )}
-              </div>
-            )}
-                {/* COD note */}
                 {payMethod === 'COD' && (
                   <div className="ck-cod-box">
                     <Truck size={17} color="#2563eb" />
-                    <span>Bạn sẽ thanh toán <strong>{fmt(total)}</strong> khi nhận hàng. Giao hàng từ 2-5 ngày làm việc.</span>
+                    <span>Bạn sẽ thanh toán <strong>{fmt(finalTotal)}</strong> khi nhận hàng. Giao hàng từ 2-5 ngày làm việc.</span>
                   </div>
                 )}
               </div>
             </motion.div>
           </div>
           
-          {/* RIGHT COL (Summary) */}
           <div className="ck-col-side">
             <div className="ck-summary-card">
-              <h2 className="ds-card-title">
-                Tóm tắt đơn hàng
-              </h2>
-            <div className="ck-coupon-box">
-
+              <h2 className="ds-card-title">Tóm tắt đơn hàng</h2>
+              
+              <div className="ck-coupon-box">
                 <div className="ck-coupon-header">
-                    <span>🎁 Mã giảm giá</span>
-
-                    <button
-                        type="button"
-                        className="ck-coupon-btn"
-                        onClick={handleShowCoupons}
-                    >
-                        Xem thêm
-                    </button>
+                  <span>🎁 Mã giảm giá</span>
+                  <button type="button" className="ck-coupon-btn" onClick={handleShowCoupons}>
+                    {showCoupons ? 'Ẩn bớt' : 'Xem thêm'}
+                  </button>
                 </div>
                 {showCoupons && (
-                    <div className="ck-coupon-list">
-
-                        {coupons.length === 0 ? (
-                            <div className="ck-coupon-empty">
-                                Không có mã giảm giá
-                            </div>
-                        ) : (
-                            coupons.map(coupon => (
-                                <div
-                                    key={coupon.ma_id}
-                                    className="ck-coupon-item"
-                                    onClick={() =>
-                                        handleSelectCoupon(coupon)
-                                    }
-                                >
-                                    <div>
-                                        <strong>
-                                            {coupon.code}
-                                        </strong>
-
-                                        <p>
-                                            Giảm
-                                            {' '}
-                                            {coupon.phan_tram_giam}%
-                                        </p>
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        className="ck-coupon-choose"
-                                    >
-                                        Chọn
-                                    </button>
-                                </div>
-                            ))
-                        )}
-                    </div>
+                  <div className="ck-coupon-list">
+                    {coupons.length === 0 ? (
+                      <div className="ck-coupon-empty">Không có mã giảm giá</div>
+                    ) : (
+                      coupons.map(coupon => (
+                        <div key={coupon.ma_id} className="ck-coupon-item" onClick={() => handleSelectCoupon(coupon)}>
+                          <div>
+                            <strong>{coupon.code}</strong>
+                            <p>Giảm {coupon.phan_tram_giam}%</p>
+                          </div>
+                          <button type="button" className="ck-coupon-choose">Chọn</button>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 )}
-            </div>
+              </div>
+
               {selectedCoupon && (
-                <div className="ck-coupon-success">
-                  ✓ {selectedCoupon.code}
-                  {' '}
-                  (-{selectedCoupon.phan_tram_giam}%)
+                <div className="ck-coupon-success" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>✓ Đã áp dụng mã: <strong>{selectedCoupon.code}</strong> (-{selectedCoupon.phan_tram_giam}%)</span>
+                  <button 
+                    type="button" 
+                    onClick={() => { setSelectedCoupon(null); setDiscount(0); }} 
+                    style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '12px' }}
+                  >
+                    Bỏ chọn
+                  </button>
                 </div>
               )}
+
               <div className="ck-card-bd">
                 {loadingCart ? (
                   <Loader size={24} className="ds-spin" />
                 ) : (
                   <div className="ck-sum-list">
-                    {cartItems.map(it => (
-                      <div key={it.sach_id} className="ck-sum-item">
-                        <img src={getImageUrl(it.sach?.anh_bia)} alt="cover" className="ck-sum-img"/>
-                        <div className="ck-sum-info">
-                          <span className="ck-sum-name">{it.sach?.ten_sach}</span>
-                          <span className="ck-sum-qty">Số lượng: {it.so_luong}</span>
+                    {cartItems.map(it => {
+                      const sach = it.sach || {};
+                      
+                      // Lấy giá gốc từ sách, và giá hiện tại (đã giảm) từ item.don_gia hoặc sach.gia
+                      const giaGoc = Number(sach.gia) || Number(it.don_gia) || 0;
+                      const donGiaItem = Number(it.don_gia) || giaGoc;
+                      
+                      // Kiểm tra thông tin chiến dịch nếu có sẵn
+                      const chienDich = sach.chienDich || it.chien_dich || sach.chien_dich;
+                      let trangThaiChienDich = chienDich ? Number(chienDich.trang_thai) : 0;
+                      let phanTram = chienDich ? Number(chienDich.phan_tram_giam) || 0 : 0;
+
+                      // PHÒNG HỜ: Nếu backend không trả về obj chiến dịch nhưng có don_gia nhỏ hơn gia gốc, tự tính ngược ra % giảm
+                      if (phanTram === 0 && giaGoc > donGiaItem && giaGoc > 0) {
+                        trangThaiChienDich = 1;
+                        phanTram = Math.round(((giaGoc - donGiaItem) / giaGoc) * 100);
+                      }
+
+                      const giaHienTai = (trangThaiChienDich === 1 && phanTram > 0) ? donGiaItem : giaGoc;
+                      const finalItemPrice = giaHienTai * (Number(it.so_luong) || 1);
+
+                      return (
+                        <div key={it.sach_id || it.gio_hang_item_id} className="ck-sum-item" style={{ alignItems: 'flex-start' }}>
+                          <img src={getImageUrl(sach.anh_bia)} alt="cover" className="ck-sum-img"/>
+                          <div className="ck-sum-info" style={{ flex: 1 }}>
+                            <span className="ck-sum-name">{sach.ten_sach}</span>
+                            {sach.nguoi_dung?.ho_ten && (
+                              <span style={{ fontSize: '12px', color: '#64748b', display: 'block', marginBottom: '2px' }}>
+                                {sach.nguoi_dung.ho_ten}
+                              </span>
+                            )}
+                            <span className="ck-sum-qty">Số lượng: {it.so_luong}</span>
+                          </div>
+                          
+                          <div style={{ textAlign: 'right' }}>
+                            {trangThaiChienDich === 1 && phanTram > 0 ? (
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                                <span className="ck-sum-price" style={{ color: '#ef4444' }}>{fmt(giaHienTai)}</span>
+                                <div style={{ display: 'flex', gap: '4px', alignItems: 'center', fontSize: '11px' }}>
+                                  <span style={{ textDecoration: 'line-through', color: '#94a3b8' }}>{fmt(giaGoc)}</span>
+                                  <span style={{ color: '#ef4444', background: '#fee2e2', padding: '1px 4px', borderRadius: '4px' }}>-{phanTram}%</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="ck-sum-price">{fmt(giaHienTai)}</span>
+                            )}
+                          </div>
                         </div>
-                        <span className="ck-sum-price">{fmt(it.thanh_tien)}</span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
                 <div className="ck-sum-line" />
                 <div className="ck-sum-totals">
-                <div className="ck-sum-tr">
-                  <span>Tạm tính</span>
-                  <span>{fmt(total)}</span>
-                </div>
-                {selectedCoupon && (
                   <div className="ck-sum-tr">
-                    <span>Giảm giá</span>
-                    <span className="ck-discount">
-                      -{fmt(discount)}
-                    </span>
+                    <span>Tạm tính</span>
+                    <span>{fmt(total)}</span>
                   </div>
-                )}
-                <div className="ck-sum-tr">
-                  <span>Phí giao hàng</span>
-                  <span>Miễn phí</span>
+                  {selectedCoupon && (
+                    <div className="ck-sum-tr">
+                      <span>Giảm giá</span>
+                      <span className="ck-discount">-{fmt(discount)}</span>
+                    </div>
+                  )}
+                  <div className="ck-sum-tr">
+                    <span>Phí giao hàng</span>
+                    <span>Miễn phí</span>
+                  </div>
+                  <div className="ck-sum-tr ck-sum-grand">
+                    <span>Tổng cộng</span>
+                    <span>{fmt(finalTotal)}</span>
+                  </div>
                 </div>
-                <div className="ck-sum-tr ck-sum-grand">
-                  <span>Tổng cộng</span>
-                  <span>{fmt(finalTotal)}</span>
-                </div>
-              </div>
-                <button type="submit" className="ds-btn-primary" disabled={submitting || loadingCart}>
-                  {submitting
-                    ? <><Loader size={17} className="ds-spin" /> Đang thiết lập...</>
-                    : 'Xác nhận đặt hàng'
-                  }
+
+                <button type="submit" className="ds-btn-primary" disabled={submitting || loadingCart || !cartItems.length}>
+                  {submitting ? <><Loader size={17} className="ds-spin" /> Đang xử lý...</> : 'Xác nhận đặt hàng'}
                 </button>
                 <Link to="/cart" className="ck-back">Quay lại giỏ hàng</Link>
               </div>

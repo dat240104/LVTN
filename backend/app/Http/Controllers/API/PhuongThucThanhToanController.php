@@ -12,8 +12,6 @@ class PhuongThucThanhToanController extends Controller
     {
         return response()->json(PhuongThucThanhToan::all(), 200);
     }
-
-    // Thêm phương thức thanh toán mới
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -30,14 +28,12 @@ class PhuongThucThanhToanController extends Controller
         }
     }
 
-    // Xem chi tiết một phương thức
     public function show(string $id)
     {
         $phuongThuc = PhuongThucThanhToan::findOrFail($id);
         return response()->json($phuongThuc, 200);
     }
 
-    // Cập nhật phương thức
     public function update(Request $request, string $id)
     {
         $phuongThuc = PhuongThucThanhToan::findOrFail($id);
@@ -51,7 +47,6 @@ class PhuongThucThanhToanController extends Controller
         return response()->json(['success' => true, 'data' => $phuongThuc], 200);
     }
 
-    // Xóa phương thức
     public function destroy(string $id)
     {
         $phuongThuc = PhuongThucThanhToan::findOrFail($id);

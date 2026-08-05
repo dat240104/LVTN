@@ -55,17 +55,20 @@ const FilterPanel = ({ hasActiveFilter, clearFilters, filters, categories, handl
       )}
     </div>
 
-    {/* Thay radio bằng danh sách Nút bấm (Chips) cho Thể loại */}
+    {/* Thể loại sách */}
     <div className="cat-filter-group">
       <p className="cat-group-label">Thể loại sách</p>
       <div className="cat-chip-list">
         {(categories || []).map(cat => {
-          const isActive = filters.loai_sach_id == cat.id;
+          // Chuẩn hóa lấy ID thể loại (phòng trường hợp API trả về loai_sach_id hoặc id)
+          const catId = cat.loai_sach_id !== undefined ? cat.loai_sach_id : cat.id;
+          const isActive = String(filters.loai_sach_id) === String(catId);
+          
           return (
             <button
-              key={cat.id}
+              key={catId}
               className={`cat-chip-btn ${isActive ? 'active' : ''}`}
-              onClick={() => handleFilter('loai_sach_id', isActive ? '' : cat.id)}
+              onClick={() => handleFilter('loai_sach_id', isActive ? '' : catId)}
             >
               {cat.ten_loai}
             </button>
@@ -114,7 +117,7 @@ const FilterPanel = ({ hasActiveFilter, clearFilters, filters, categories, handl
 const Category = () => {
   const [searchParams] = useSearchParams();
 
-  const [books, setBooks]         = useState([]);
+  const [books, setBooks]          = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState(false);
@@ -125,7 +128,7 @@ const Category = () => {
   const [showSort, setShowSort]       = useState(false);
 
   const [filters, setFilters] = useState({
-    loai_sach_id: searchParams.get('loai_sach_id') ||searchParams.get('loai') || '',
+    loai_sach_id: searchParams.get('loai_sach_id') || searchParams.get('loai') || '',
     nha_xuat_ban: searchParams.get('nha_xuat_ban') || '',
     gia_min: '',
     gia_max: '',
@@ -150,9 +153,10 @@ const Category = () => {
       .catch(() => {});
   }, []);
 
-  // Loại bỏ logic filter local ngu ngốc
   useEffect(() => {
-    if (searchParams.get('search')) {
+    const urlLoai = searchParams.get('loai_sach_id') || searchParams.get('loai') || '';
+    if (urlLoai) {
+      setFilters(prev => ({ ...prev, loai_sach_id: urlLoai }));
       setCurrentPage(1);
     }
   }, [searchParams]);
@@ -166,13 +170,10 @@ const Category = () => {
 
       if (searchQ && searchQ.trim() !== '') {
         try {
-          // 1. Thử gọi API search gốc (Chỉ chạy được chuẩn trên PostgreSQL - Production)
           r = await bookAPI.search({ search: searchQ.trim(), page: currentPage });
         } catch (searchErr) {
-          // 2. FALLBACK cho Local (MySQL) bị lỗi 500 do hàm unaccent / ILIKE
-          console.warn('Backend search failed (likely MySQL compatibility issue). Falling back to client-side search...');
+          console.warn('Backend search failed. Falling back to client-side search...');
           
-          // Lấy trang 1 để biết tổng số trang
           const firstPageRes = await bookAPI.getAll({ page: 1 });
           let allBooks = [];
           
@@ -180,7 +181,6 @@ const Category = () => {
             allBooks = [...firstPageRes.data.data];
             const lastPg = firstPageRes.data.last_page;
             
-            // Lấy song song các trang còn lại nếu có
             if (lastPg > 1) {
               const promises = [];
               for (let i = 2; i <= lastPg; i++) {
@@ -195,7 +195,6 @@ const Category = () => {
             }
           }
           
-          // Lọc thủ công ở FE
           const keyword = searchQ.trim().toLowerCase();
           const filtered = allBooks.filter(b => 
             b.ten_sach?.toLowerCase().includes(keyword) || 
@@ -203,7 +202,6 @@ const Category = () => {
             b.loaisach?.ten_loai?.toLowerCase().includes(keyword)
           );
           
-          // Phân trang nội bộ
           const size = 12;
           const start = (currentPage - 1) * size;
           const paginatedData = filtered.slice(start, start + size);
@@ -270,10 +268,8 @@ const Category = () => {
 
   return (
     <div className="cat-page-root">
-      {/* Drawer Overlay (Black/50) */}
       {drawerOpen && <div className="cat-drawer-overlay" onClick={() => setDrawerOpen(false)} />}
       
-      {/* Off-canvas Drawer */}
       <div className={`cat-drawer ${drawerOpen ? 'open' : ''}`}>
         <div className="cat-drawer-header">
           <div className="drawer-title-wrapper">
@@ -301,7 +297,9 @@ const Category = () => {
             <span className="cat-mx">/</span>
             <span className="cat-active">Cửa hàng</span>
           </div>
-          <h1 className="cat-main-title">Danh mục sản phẩm</h1>
+          <h1 className="cat-main-title">
+            {searchParams.get('search') ? `Kết quả tìm kiếm: "${searchParams.get('search')}"` : 'Danh mục sản phẩm'}
+          </h1>
         </div>
 
         <main className="cat-main-fullwidth">
@@ -319,7 +317,6 @@ const Category = () => {
               </div>
             </div>
 
-            {/* Sort Dropdown */}
             <div className="cat-sort-wrapper" ref={sortRef}>
               <div className="cat-sort-label">Sắp xếp theo:</div>
               <button className="cat-sort-trigger" onClick={() => setShowSort(p => !p)}>
@@ -341,11 +338,12 @@ const Category = () => {
               )}
             </div>
           </div>
+          
           {hasActiveFilter && (
             <div className="cat-tags-row">
-              {filters.loai_sach_id && (categories || []).find(c => c.loai_sach_id == filters.loai_sach_id) && (
+              {filters.loai_sach_id && (categories || []).find(c => String(c.loai_sach_id !== undefined ? c.loai_sach_id : c.id) === String(filters.loai_sach_id)) && (
                 <span className="cat-tag">
-                  {(categories || []).find(c => c.loai_sach_id == filters.loai_sach_id).ten_loai}
+                  {(categories || []).find(c => String(c.loai_sach_id !== undefined ? c.loai_sach_id : c.id) === String(filters.loai_sach_id)).ten_loai}
                   <button onClick={() => handleFilter('loai_sach_id', '')}><X size={14} /></button>
                 </span>
               )}
@@ -365,7 +363,6 @@ const Category = () => {
             </div>
           )}
 
-          {/* Products Grid (Full-width 4 cols) */}
           {error ? (
             <div className="cat-error-box ds-card">
               <AlertCircle size={48} strokeWidth={1.5} className="cat-icon-err" />
@@ -378,7 +375,7 @@ const Category = () => {
               {loading
                 ? [...Array(12)].map((_, i) => <SkeletonCard key={i} />)
                 : (books || []).length > 0
-                  ? (books || []).map(book => <ProductCard key={book.id} sach={book} />)
+                  ? (books || []).map(book => <ProductCard key={book.sach_id || book.id} sach={book} />)
                   : (
                     <div className="cat-empty-box ds-card">
                       <BookOpen size={56} strokeWidth={1} className="cat-empty-icon" />
@@ -391,7 +388,6 @@ const Category = () => {
             </div>
           )}
 
-          {/* Pagination Component */}
            {!loading && !error && (
             <Pagination
               current={currentPage}

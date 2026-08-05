@@ -66,7 +66,7 @@ const BookManagement = () => {
           ]);
           if (booksRes?.content?.length > 0) {
             console.log("BOOK ĐẦU TIÊN:", booksRes.content[0]);
-        }
+          }
           if (booksRes && Array.isArray(booksRes.content)) {
               setBooks(booksRes.content);
               setTotalPages(booksRes.totalPages || 1);
@@ -131,19 +131,24 @@ const BookManagement = () => {
               nha_xuat_ban: book.nhaXuatBan || '',
               gia: book.gia || '',
               so_luong_ton: book.soLuong || '',
-              loai_sach:
-                  book.loaiSach?.id?.loai_sach_id ||
-                  book.loaiSach?.id ||
-                  '',
+              loai_sach: 
+                    book.loaiSach?.id?.loai_sach_id ? String(book.loaiSach.id.loai_sach_id) :
+                    book.loaiSach?.id?.id ? String(book.loaiSach.id.id) :
+                    typeof book.loaiSach?.id === 'number' || typeof book.loaiSach?.id === 'string' ? String(book.loaiSach.id) :
+                    book.loai_sach_id ? String(book.loai_sach_id) :
+                    book.loai_sach?.id ? String(book.loai_sach.id) :
+                    book.loai_sach ? String(book.loai_sach) : '',
               mo_ta: book.moTa || '',
               trang_thai: book.trangThai ?? 1,
               trong_luong: book.trongLuong || '',
               so_trang: book.soTrang || '',
               chieu_dai: book.chieuDai || '',
-              chieu_rong: book.chieuRong || '',
+              chieu_rong: book.chieuRong || '', 
               chieu_cao: book.chieuCao || '',
               anh_bia: book.anhBia || '',
-              chien_dich: book.chienDich?.id || ''
+              chien_dich: book.chienDich?.id?.chien_dich_id 
+              ? String(book.chienDich.id.chien_dich_id) 
+              : (book.chienDich?.chien_dich_id || book.chienDich?.id ? String(book.chienDich.chien_dich_id || book.chienDich.id) : '')
           });
           if (book.anhBia) {
               setPreviewUrl(book.anhBia);
@@ -241,17 +246,20 @@ const BookManagement = () => {
       }
     };
 
-  const handleDelete = async (id) => {
+    const handleDelete = async (id) => {
+    
     if (!window.confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')) return;
     try {
       await AdminAPI.deleteBook(id);
       toast.success('Đã xóa sản phẩm');
       fetchData();
     } catch (err) {
-      toast.error('Lỗi khi xóa sản phẩm');
+      const message =
+        err?.response?.data?.message ||
+        err?.message
+      toast.error(message);
     }
   };
-  // Trong component BookManagement, trước return
   console.log("Dữ liệu trong state books:", books);
   return (
     <div className="book-management animate-in">
@@ -523,18 +531,17 @@ const BookManagement = () => {
                   <div className="form-group" style={{ gridColumn: 'span 2' }}>
                     <label className="form-label">Danh mục Thể loại</label>
                     <select
-                      className="form-control"
-                      value={formData.loai_sach}
-                      onChange={(e) => setFormData({...formData, loai_sach: e.target.value})}
-                    >
-                      {categories?.map(cat => {
-                        return (
+                        className="form-control"
+                        value={formData.loai_sach}
+                        onChange={(e) => setFormData({...formData, loai_sach: e.target.value})}
+                      >
+                        <option value="">-- Chọn danh mục thể loại --</option>
+                        {categories?.map(cat => (
                           <option key={cat.id} value={cat.id}>
                             {cat.tenLoai || cat.ten_loai}
                           </option>
-                        );
-                      })}
-                    </select>
+                        ))}
+                      </select>
                   </div>
                   <div className="form-group">
                     <label className="form-label">Giá (VNĐ)</label>
@@ -581,16 +588,16 @@ const BookManagement = () => {
                         <select
                             className="form-control"
                             value={formData.chien_dich || ''}
-                            onChange={(e) =>setFormData({...formData,chien_dich: e.target.value
-                                })
+                            onChange={(e) => setFormData({
+                                ...formData, 
+                                chien_dich: e.target.value === '' ? '' : e.target.value
+                              })
                             }>
                             <option value="">
                                 -- Không áp dụng chiến dịch --
-                                
                             </option>
-                            
                             {campaigns.map((item) => (
-                                  <option key={item.chien_dich_id} value={item.chien_dich_id}>
+                                  <option key={item.chien_dich_id} value={String(item.chien_dich_id)}>
                                       {item.ten_chien_dich}
                                   </option>
                               ))}

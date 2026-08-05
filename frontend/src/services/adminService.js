@@ -82,12 +82,19 @@ export const AdminAPI = {
       }
     });
     const data = normalizeApiResponse(res);
-    console.log("RAW API DATA:", data?.data?.[0]);
+    // console.log("RAW API DATA:", data?.data?.[0]);
     return {
       content: Array.isArray(data?.data) ? data.data.map(mapBook) : [],
       totalPages: data?.last_page || 1
     };
   },
+  getRevenueStats: async (type) => {
+      const res = await axios.get(`/admin/revenue-stats`, {
+        params: { type: type }
+      });
+      const data = normalizeApiResponse(res);
+      return Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+    },
 
   addBook: (data) => {
     if (data instanceof FormData) {
@@ -106,6 +113,16 @@ export const AdminAPI = {
     return axios.post(`/sach/${id}`, buildBookPayload(data));
   },
   deleteBook: (id) => axios.delete(`/sach/${id}`),
+  searchBooks: async (params) => {
+    // params có thể là { search: '...', size: 10 }
+    const response = await axios.get('/sach/search', { params });
+    return response.data;
+  },
+
+  getSuggestBooks: async (keyword) => {
+    const response = await axios.get('/sach/suggest', { params: { search: keyword } });
+    return response.data;
+  },
   //categories
   getCategories: async () => {
     const res = await axios.get('/loaisach');
@@ -118,13 +135,13 @@ export const AdminAPI = {
   //user
   getUsers: async () => {
     const res = await axios.get('/nguoidung');
-        console.log("USER RAW:", res.data);
+        // console.log("USER RAW:", res.data);
     const data = normalizeApiResponse(res);
     return Array.isArray(data) ? data.map(mapUser) : (Array.isArray(data?.data) ? data.data.map(mapUser) : []);
   },
   getNhanViens: async () => {
     const res = await axios.get('/nguoidung');
-    console.log("USER RAW:", res.data);
+    // console.log("USER RAW:", res.data);
     const data = normalizeApiResponse(res);
     return Array.isArray(data) ? data.map(mapUser) : (Array.isArray(data?.data) ? data.data.map(mapUser) : []);
   },
@@ -149,6 +166,11 @@ export const AdminAPI = {
   }),
   deleteUser: (id) => axios.delete(`/nguoidung/${id}`),
 
+  createPosOrder: async (orderData) => {
+      // Khớp với Route::post('/adminStoreOrder', ...) trong Laravel api.php
+      const response = await axios.post('/adminStoreOrder', orderData); 
+      return response.data;
+    },
   getOrders: async () => {
     const res = await axios.get('/donhang');
     const data = normalizeApiResponse(res);
@@ -159,6 +181,7 @@ export const AdminAPI = {
     const data = normalizeApiResponse(res);
     return data;
   },
+    searchOrders: (keyword) =>axios.get('/donhang/search', {params: {keyword}}),
   updateOrderStatus: (id, statusData) => axios.patch(`/donhang/${id}`, statusData),
   getRoles: async () => {
       try {
@@ -170,6 +193,11 @@ export const AdminAPI = {
           throw error;
       }
   },
+  findCustomerByPhone: async (phone) => {
+      // Sửa từ `/api/nguoidung/search?phone=${phone}` thành `/nguoidung/search?phone=${phone}`
+      const response = await axios.get(`/nguoidung/search?phone=${phone}`);
+      return response.data;
+    },
   
   getPhieuNhap: () =>
     axios.get('/phieunhap'),
@@ -224,6 +252,9 @@ export const AdminAPI = {
 
     deleteChienDich(id) {
       return axios.delete(`/chiendich/${id}`);
+    },
+    updateChienDichStatus: (id, data) => {
+        return axios.put(`/chiendich/${id}/status`, data);
     },
     getMaGiamGia() {
       return axios.get('/magiamgia');

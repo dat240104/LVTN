@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\API\Controller;
 use App\Models\KhachHang;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Nette\Schema\ValidationException;
@@ -27,8 +28,6 @@ class KhachHangController extends Controller
         
         return response()->json($khachHang, 200);
     }
-
-    // Cập nhật thông tin liên hệ của khách hàng
     public function update(Request $request, $id)
     {
         $khachHang = KhachHang::find($id);
@@ -51,6 +50,38 @@ class KhachHangController extends Controller
             'success' => true,
             'message' => 'Cập nhật thông tin cá nhân thành công',
             'data'    => $khachHang
+        ], 200);
+    }
+    public function findByPhone(Request $request)
+    {
+        $phone = $request->query('phone');
+
+        if (!$phone) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Vui lòng cung cấp số điện thoại cần tìm.'
+            ], 400);
+        }
+
+        // Truy vấn trực tiếp vào model KhachHang dựa trên cột so_dien_thoai
+        $customer = KhachHang::where('so_dien_thoai', $phone)->first();
+
+        if (!$customer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Không tìm thấy khách hàng thành viên với số điện thoại này.'
+            ], 404);
+        }
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'khach_hang_id' => $customer->khach_hang_id,
+                'tai_khoan_id'    => $customer->tai_khoan_id,
+                'ten_khach_hang' => $customer->ten_khach_hang,
+                'so_dien_thoai' => $customer->so_dien_thoai,
+                'email' => $customer->email,
+                'dia_chi' => $customer->dia_chi,
+            ]
         ], 200);
     }
 }

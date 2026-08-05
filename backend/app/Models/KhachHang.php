@@ -14,7 +14,6 @@ class KhachHang extends Model
         'so_dien_thoai',
         'dia_chi',
         'email',
-        'dia_chi',
         'gioi_tinh',
         'nam_sinh',
         'ngay_tao',

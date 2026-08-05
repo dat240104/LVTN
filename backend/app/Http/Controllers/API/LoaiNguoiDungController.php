@@ -91,9 +91,6 @@ class LoaiNguoiDungController extends Controller
         }
     }
 
-    /**
-     * 4. Cập nhật thông tin loại người dùng (Loại trừ bản ghi hiện tại khi check trùng tên)
-     */
     public function update(Request $request, string $id)
     {
         $loai = LoaiNguoiDung::find($id);

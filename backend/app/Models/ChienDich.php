@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class ChienDich extends Model
 {
-        protected $table = 'chien_dich';
+    protected $table = 'chien_dich';
     protected $primaryKey = 'chien_dich_id';
     public $timestamps = false;
 
@@ -29,5 +30,13 @@ class ChienDich extends Model
         return $this->hasMany(
             MaGiamGia::class,'chien_dich_id','chien_dich_id'
         );
+    }
+    public static function capNhatTrangThaiHetHan()
+    {
+        $now = Carbon::now();
+
+        self::where('trang_thai', '!=', 0)
+            ->where('ngay_ket_thuc', '<', $now)
+            ->update(['trang_thai' => 0]);
     }
 }

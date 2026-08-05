@@ -9,6 +9,7 @@ class Sach extends Model
     protected $table = 'sach';
     protected $primaryKey = 'sach_id';
     protected $keyType = 'int';
+    
     protected $fillable = [
         'ten_sach',
         'nha_xuat_ban',
@@ -37,10 +38,10 @@ class Sach extends Model
         return $this->belongsToMany(TacGia::class, 'sach_tac_gia', 'sach_id', 'tac_gia_id');
     }
     public function chienDich()
-{
-    return $this->belongsTo(
-        ChienDich::class,'chien_dich','chien_dich_id'
-    );
-}
+    {
+        return $this->belongsTo(
+            ChienDich::class,'chien_dich','chien_dich_id'
+        );
+    }
 
 }

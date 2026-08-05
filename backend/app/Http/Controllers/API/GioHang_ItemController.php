@@ -9,11 +9,13 @@ use App\Models\KhachHang;
 use App\Models\Sach;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Laravel\Reverb\Loggers\Log;
 
 class GioHang_ItemController extends Controller
 {
     public function themVaoGio(Request $request)
-    {
+    {   
+        Log::info('--- [DEBUG THEO DOI GIO HANG] --- ' . json_encode($request->all(), JSON_UNESCAPED_UNICODE));
         $request->validate([
             'sach_id'  => 'required|exists:sach,sach_id',
             'so_luong' => 'required|integer|min:1'
@@ -38,13 +40,21 @@ class GioHang_ItemController extends Controller
             $khachHangId = $khachHang->khach_hang_id;
             $sachId      = $request->input('sach_id');
             $soLuongThem = (int) $request->input('so_luong');
-            $sach = Sach::lockForUpdate()->findOrFail($sachId);
+            $sach = Sach::with(['chienDich.maGiamGias'])->lockForUpdate()->findOrFail($sachId);
             $giohang = GioHang::firstOrCreate(
                 ['khach_hang_id' => $khachHangId],
             );
             $chiTiet = GioHangItem::where('gio_hang', $giohang->gio_hang_id)
                                     ->where('sach', $sachId)
                                     ->first();
+            $phanTramGiam = 0;
+            if ($sach->chienDich) {
+                $maGiamGiaDauTien = $sach->chienDich->maGiamGias->first();
+                if ($maGiamGiaDauTien) {
+                    $phanTramGiam = $maGiamGiaDauTien->phan_tram_giam ?? 0;
+                }
+            }
+            $donGiaSauSale = $sach->gia - ($sach->gia * $phanTramGiam / 100);
             if ($chiTiet) {
                 $soLuongMoi = $chiTiet->so_luong + $soLuongThem;
                 if ($soLuongMoi > $sach->so_luong_ton) {
@@ -54,7 +64,8 @@ class GioHang_ItemController extends Controller
                     ], 400);
                 }
                 $chiTiet->so_luong   = $soLuongMoi;
-                $chiTiet->thanh_tien = $soLuongMoi * $chiTiet->don_gia;
+                $chiTiet->don_gia    = $sach->gia; // Hoặc lưu $donGiaSauSale tùy nghiệp vụ của bạn
+                $chiTiet->thanh_tien = $soLuongMoi * $donGiaSauSale;
                 $chiTiet->save();
                 DB::commit();
                 return response()->json([
@@ -62,7 +73,6 @@ class GioHang_ItemController extends Controller
                     'message' => 'Đã cập nhật thêm số lượng sách vào giỏ hàng thành công!',
                     'data'    => $chiTiet
                 ], 200);
-
             } else {
                 if ($soLuongThem > $sach->so_luong_ton) {
                     return response()->json([
@@ -75,9 +85,8 @@ class GioHang_ItemController extends Controller
                 $chiTiet->sach       = $sachId;
                 $chiTiet->so_luong   = $soLuongThem;
                 $chiTiet->don_gia    = $sach->gia;
-                $chiTiet->thanh_tien = $soLuongThem * $sach->gia;
+                $chiTiet->thanh_tien = $soLuongThem * $donGiaSauSale;
                 $chiTiet->save();
-
                 DB::commit();
                 return response()->json([
                     'success' => true,

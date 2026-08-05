@@ -440,3 +440,41 @@ flex: 2; min-width: 0;
   font-size:14px;
   font-weight:600;
 }
+.ck-sum-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ck-sum-img {
+  width: 50px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+}
+
+.ck-sum-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.ck-sum-name {
+  font-weight: 500;
+  color: #1e293b;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ck-sum-qty {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.ck-sum-price {
+  font-weight: 600;
+  font-size: 13px;
+  color: #1e293b;
+}

@@ -49,10 +49,6 @@ class NhanVienController extends Controller
             'data'    => $nhanVien
         ], 201);
     }
-
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
         $nhanVien = NhanVien::with(['taiKhoan', 'loaiNguoiDung'])->findOrFail($id);
@@ -61,10 +57,6 @@ class NhanVienController extends Controller
             'data'    => $nhanVien
         ]);
     }
-
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, string $id)
     {
         $nhanVien = NhanVien::findOrFail($id);
@@ -113,10 +105,6 @@ class NhanVienController extends Controller
             'data'    => $nhanVien
         ]);
     }
-
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(string $id)
     {
         $nhanVien = NhanVien::findOrFail($id);

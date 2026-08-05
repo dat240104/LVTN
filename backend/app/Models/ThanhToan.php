@@ -12,8 +12,10 @@ class ThanhToan extends Model
     protected $fillable = [
         'thoi_han_thanh_toan',
         'phuong_thuc_id',
+        'so_tien',
         'trang_thai',
         'ngay_tao',
+        'noi_dung_ck',
         'don_hang'
     ];
     public $incrementing = true;
