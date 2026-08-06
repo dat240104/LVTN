@@ -107,7 +107,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/donhang/{id}', [DonhangController::class, 'huydon']);
     Route::patch('/donhang/{id}', [DonhangController::class, 'updateStatus']);
     Route::get('/donhang/status-trans/{tempSessionId}', [DonHangController::class, 'checkPaymentStatus']);
-    Route::delete('/donhang/cancel-expired/{id}', [DonHangController::class, 'cancelExpiredOrder']);
+    Route::post('/donhang/cancel-expired/{id}', [DonHangController::class, 'cancelExpiredOrder']);
     Route::post('/donhang/initTrans',[DonHangController::class,'initTrans']);
     // tac gia
     Route::get('/tacgia', [TacGiaController::class, 'index']);

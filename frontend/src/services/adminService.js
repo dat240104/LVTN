@@ -1,23 +1,55 @@
 import { adminAxios as axios } from '../axiosClient';
 
+// const mapBook = (book = {}) => ({
+//   id: book.sach_id,
+//   tenSach: book.ten_sach,
+//   tacGia: {
+//       // Truy cập phần tử đầu tiên của mảng tac_gia
+//       id: (Array.isArray(book.tac_gia) && book.tac_gia.length > 0)
+//           ? book.tac_gia[0].tac_gia_id
+//           : '',
+//       ten: (Array.isArray(book.tac_gia) && book.tac_gia.length > 0)
+//           ? book.tac_gia[0].ten_tac_gia
+//           : 'Chưa có tác giả'
+//     },
+//   nhaXuatBan: book.nha_xuat_ban,
+//   gia: book.gia,
+//   soLuong: book.so_luong_ton,
+//   loaiSach: {
+//     id: book.loai_sach || '',
+//     tenLoai: book.loai_sach?.ten_loai|| ''
+//   },
+//   moTa: book.mo_ta,
+//   trangThai: book.trang_thai,
+//   anhBia: book.anh_bia,
+//   trongLuong: book.trong_luong,
+//   chieuDai: book.chieu_dai,
+//   chieuRong: book.chieu_rong,
+//   chieuCao: book.chieu_cao,
+//   soTrang: book.so_trang,
+//   chienDich: {
+//       id: book.chien_dich || ''
+//     }
+// });
 const mapBook = (book = {}) => ({
   id: book.sach_id,
   tenSach: book.ten_sach,
   tacGia: {
-      // Truy cập phần tử đầu tiên của mảng tac_gia
-      id: (Array.isArray(book.tac_gia) && book.tac_gia.length > 0)
-          ? book.tac_gia[0].tac_gia_id
-          : '',
-      ten: (Array.isArray(book.tac_gia) && book.tac_gia.length > 0)
-          ? book.tac_gia[0].ten_tac_gia
-          : 'Chưa có tác giả'
-    },
+    id: (Array.isArray(book.tac_gia) && book.tac_gia.length > 0)
+        ? book.tac_gia[0].tac_gia_id
+        : '',
+    ten: (Array.isArray(book.tac_gia) && book.tac_gia.length > 0)
+        ? book.tac_gia[0].ten_tac_gia
+        : 'Chưa có tác giả'
+  },
   nhaXuatBan: book.nha_xuat_ban,
   gia: book.gia,
+  giaBan: book.gia_ban,
+  phanTramSale: book.phan_tram_sale,
   soLuong: book.so_luong_ton,
   loaiSach: {
     id: book.loai_sach || '',
-    tenLoai: book.loai_sach?.ten_loai|| ''
+    tenLoai: book.loai_sach?.ten_loai || ''
   },
   moTa: book.mo_ta,
   trangThai: book.trang_thai,
@@ -27,11 +59,8 @@ const mapBook = (book = {}) => ({
   chieuRong: book.chieu_rong,
   chieuCao: book.chieu_cao,
   soTrang: book.so_trang,
-  chienDich: {
-      id: book.chien_dich || ''
-    }
+  chienDich: book.chien_dich || book.chienDich || null
 });
-
 const mapCategory = (cat = {}) => ({
   id: cat.loai_sach_id,
   tenLoai: cat.ten_loai,

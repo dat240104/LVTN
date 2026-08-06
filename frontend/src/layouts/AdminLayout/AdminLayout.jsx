@@ -3,10 +3,8 @@ import { NavLink, useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, BookOpen, Layers, Users, 
   ShoppingCart, LogOut, Package, ChevronLeft, ChevronRight,
-  Bell, Search, User, ExternalLink, 
-  Truck, Database, Tag, Megaphone
+  User, ExternalLink, Truck, Database, Tag, Megaphone, Store
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useAuth } from '../../contexts/AuthContext';
 import './AdminLayout.css';
 
@@ -28,10 +26,17 @@ const NavGroup = ({ title, children, isCollapsed }) => (
 );
 
 const AdminLayout = () => {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  // Lấy role của user (1: Admin, 3: Staff)
+  const userRole = String(
+    user?.role ?? user?.quyen ?? user?.loai_nguoi_dung ?? user?.thong_tin_chi_tiet?.loai_nguoi_dung ?? ''
+  ).trim();
+
+  const isStaff = userRole === '3';
 
   const handleLogout = () => {
     logout();
@@ -40,12 +45,13 @@ const AdminLayout = () => {
 
   const getPageTitle = () => {
     const path = location.pathname;
+    if (isStaff) return 'Tìm sách & Bán hàng tại quầy';
     if (path === '/admin') return 'Dashboard';
     if (path.includes('/books')) return 'Sản phẩm';
     if (path.includes('/categories')) return 'Danh mục';
     if (path.includes('/users')) return 'Thành viên';
     if (path.includes('/orders')) return 'Đơn hàng';
-    return 'Admin';
+    return 'Quản trị hệ thống';
   };
 
   return (
@@ -58,76 +64,90 @@ const AdminLayout = () => {
                <span style={{ 
                  fontWeight: 500, fontSize: '0.8rem', color: 'var(--admin-text-head)', 
                  letterSpacing: '0.4em', marginLeft: '8px' 
-               }}>ADMIN</span>
+               }}>
+                 {isStaff ? 'STAFF POS' : 'ADMIN'}
+               </span>
              )}
           </div>
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto', padding: '0 12px' }}>
-          <NavGroup title="Hệ quản trị" isCollapsed={isCollapsed}>
-            <NavLink to="/admin" end className="admin-nav-item">
-              <LayoutDashboard size={18} />
-              {!isCollapsed && <span>Dashboard</span>}
-            </NavLink>
-          </NavGroup>
-
-          <NavGroup title="Cửa hàng" isCollapsed={isCollapsed}>
-            <NavLink to="/admin/books" className="admin-nav-item">
-              <BookOpen size={18} />
-              {!isCollapsed && <span>Sản phẩm</span>}
-            </NavLink>
-            <NavLink to="/admin/categories" className="admin-nav-item">
-              <Layers size={18} />
-              {!isCollapsed && <span>Danh mục</span>}
-            </NavLink>
-            <NavLink to="/admin/tac-gia" className="admin-nav-item">
-              <User size={18} />
-              {!isCollapsed && <span>Tác giả</span>}
-            </NavLink>
-          </NavGroup>
-
-          <NavGroup title="Khách hàng" isCollapsed={isCollapsed}>
-            <NavLink to="/admin/users" className="admin-nav-item">
-              <Users size={18} />
-              {!isCollapsed && <span>Thành viên</span>}
-            </NavLink>
-            <NavLink to="/admin/orders" className="admin-nav-item">
-              <ShoppingCart size={18} />
-              {!isCollapsed && <span>Đơn hàng</span>}
-            </NavLink>
-          </NavGroup>
-
-          <NavGroup title="Kho và Nhà Cung Cấp" isCollapsed={isCollapsed}>
-            <NavLink to="/admin/phieu-nhap" className="admin-nav-item">
-              <Package size={18} />
-              {!isCollapsed && <span>Nhập Kho</span>}
-            </NavLink>
-            <NavLink to="/admin/phieu-xuat" className="admin-nav-item">
-              <Truck size={18} />
-              {!isCollapsed && <span>Phiếu Xuất</span>}
-            </NavLink>
-            <NavLink to="/admin/nha-cung-cap" className="admin-nav-item">
-              <ShoppingCart size={18} />
-              {!isCollapsed && <span>Nhà Cung Cấp</span>}
-            </NavLink>
-            <NavLink to="/admin/ton-kho" className="admin-nav-item">
-                <Database size={18} />
-                {!isCollapsed && <span>Tồn Kho</span>}
+          {/* ================= TÁC VỤ 1 TRANG CHO NHÂN VIÊN ================= */}
+          {isStaff ? (
+            <NavGroup title="Tác vụ bán hàng" isCollapsed={isCollapsed}>
+              <NavLink to="/admin" end className="admin-nav-item">
+                <Store size={18} />
+                {!isCollapsed && <span>Bán hàng tại quầy</span>}
               </NavLink>
             </NavGroup>
-          
-          <NavGroup title="Marketing & Khuyến Mãi" isCollapsed={isCollapsed}>
-            <NavLink to="/admin/ma-giam-gia" className="admin-nav-item">
-              <Tag size={18} />
-              {!isCollapsed && <span>Mã giảm giá</span>}
-            </NavLink>
-            <NavLink to="/admin/chien-dich" className="admin-nav-item">
-              <Megaphone size={18} />
-              {!isCollapsed && <span>Chiến dịch</span>}
-            </NavLink>
-          </NavGroup>
-        </div>
+          ) : (
+            /* ================= MENU CHỈ DÀNH CHO ADMIN (ĐÃ BỎ BÁN HÀNG TẠI QUẦY) ================= */
+            <>
+              <NavGroup title="Hệ quản trị" isCollapsed={isCollapsed}>
+                <NavLink to="/admin" end className="admin-nav-item">
+                  <LayoutDashboard size={18} />
+                  {!isCollapsed && <span>Dashboard</span>}
+                </NavLink>
+              </NavGroup>
 
+              <NavGroup title="Cửa hàng" isCollapsed={isCollapsed}>
+                <NavLink to="/admin/books" className="admin-nav-item">
+                  <BookOpen size={18} />
+                  {!isCollapsed && <span>Sản phẩm</span>}
+                </NavLink>
+                <NavLink to="/admin/categories" className="admin-nav-item">
+                  <Layers size={18} />
+                  {!isCollapsed && <span>Danh mục</span>}
+                </NavLink>
+                <NavLink to="/admin/tac-gia" className="admin-nav-item">
+                  <User size={18} />
+                  {!isCollapsed && <span>Tác giả</span>}
+                </NavLink>
+              </NavGroup>
+
+              <NavGroup title="Khách hàng" isCollapsed={isCollapsed}>
+                <NavLink to="/admin/users" className="admin-nav-item">
+                  <Users size={18} />
+                  {!isCollapsed && <span>Thành viên</span>}
+                </NavLink>
+                <NavLink to="/admin/orders" className="admin-nav-item">
+                  <ShoppingCart size={18} />
+                  {!isCollapsed && <span>Đơn hàng</span>}
+                </NavLink>
+              </NavGroup>
+
+              <NavGroup title="Kho và Nhà Cung Cấp" isCollapsed={isCollapsed}>
+                <NavLink to="/admin/phieu-nhap" className="admin-nav-item">
+                  <Package size={18} />
+                  {!isCollapsed && <span>Nhập Kho</span>}
+                </NavLink>
+                <NavLink to="/admin/phieu-xuat" className="admin-nav-item">
+                  <Truck size={18} />
+                  {!isCollapsed && <span>Phiếu Xuất</span>}
+                </NavLink>
+                <NavLink to="/admin/nha-cung-cap" className="admin-nav-item">
+                  <ShoppingCart size={18} />
+                  {!isCollapsed && <span>Nhà Cung Cấp</span>}
+                </NavLink>
+                <NavLink to="/admin/ton-kho" className="admin-nav-item">
+                  <Database size={18} />
+                  {!isCollapsed && <span>Tồn Kho</span>}
+                </NavLink>
+              </NavGroup>
+              
+              <NavGroup title="Marketing & Khuyến Mãi" isCollapsed={isCollapsed}>
+                <NavLink to="/admin/ma-giam-gia" className="admin-nav-item">
+                  <Tag size={18} />
+                  {!isCollapsed && <span>Mã giảm giá</span>}
+                </NavLink>
+                <NavLink to="/admin/chien-dich" className="admin-nav-item">
+                  <Megaphone size={18} />
+                  {!isCollapsed && <span>Chiến dịch</span>}
+                </NavLink>
+              </NavGroup>
+            </>
+          )}
+        </div>
 
         <div style={{ marginTop: 'auto', borderTop: '1px solid var(--admin-divider)', padding: '12px' }}>
           <button onClick={() => setIsCollapsed(!isCollapsed)} className="admin-nav-item" style={{ width: '100%', marginBottom: '4px' }}>
@@ -147,13 +167,17 @@ const AdminLayout = () => {
               <h1 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--admin-text-head)' }}>{getPageTitle()}</h1>
             </div>
             <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
-              <a href="/" target="_blank" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--admin-text-muted)', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}>
-                <ExternalLink size={14} /> Shop
+              <a href="/" target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--admin-text-muted)', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}>
+                <ExternalLink size={14} /> Xem Cửa hàng
               </a>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 500 }}>Admin</div>
-                  <div style={{ fontSize: '11px', color: 'var(--admin-text-light)' }}>Hệ thống</div>
+                  <div style={{ fontSize: '13px', fontWeight: 500 }}>
+                    {user?.ho_ten || user?.ten_dang_nhap || (isStaff ? 'Nhân viên bán hàng' : 'Admin')}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--admin-text-light)' }}>
+                    {isStaff ? 'Bộ phận Bán hàng' : 'Quản trị hệ thống'}
+                  </div>
                 </div>
                 <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--admin-bg-ash)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <User size={16} color="var(--admin-primary)" />

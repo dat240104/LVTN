@@ -327,25 +327,17 @@ const Checkout = () => {
                   <div className="ck-sum-list">
                     {cartItems.map(it => {
                       const sach = it.sach || {};
-                      
-                      // Lấy giá gốc từ sách, và giá hiện tại (đã giảm) từ item.don_gia hoặc sach.gia
                       const giaGoc = Number(sach.gia) || Number(it.don_gia) || 0;
                       const donGiaItem = Number(it.don_gia) || giaGoc;
-                      
-                      // Kiểm tra thông tin chiến dịch nếu có sẵn
                       const chienDich = sach.chienDich || it.chien_dich || sach.chien_dich;
                       let trangThaiChienDich = chienDich ? Number(chienDich.trang_thai) : 0;
                       let phanTram = chienDich ? Number(chienDich.phan_tram_giam) || 0 : 0;
-
-                      // PHÒNG HỜ: Nếu backend không trả về obj chiến dịch nhưng có don_gia nhỏ hơn gia gốc, tự tính ngược ra % giảm
                       if (phanTram === 0 && giaGoc > donGiaItem && giaGoc > 0) {
                         trangThaiChienDich = 1;
                         phanTram = Math.round(((giaGoc - donGiaItem) / giaGoc) * 100);
                       }
-
                       const giaHienTai = (trangThaiChienDich === 1 && phanTram > 0) ? donGiaItem : giaGoc;
                       const finalItemPrice = giaHienTai * (Number(it.so_luong) || 1);
-
                       return (
                         <div key={it.sach_id || it.gio_hang_item_id} className="ck-sum-item" style={{ alignItems: 'flex-start' }}>
                           <img src={getImageUrl(sach.anh_bia)} alt="cover" className="ck-sum-img"/>

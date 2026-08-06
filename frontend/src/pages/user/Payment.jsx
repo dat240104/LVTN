@@ -6,7 +6,7 @@ import { useCart } from '../../contexts/CartContext';
 import { ShieldCheck, Copy, CheckCircle2, ArrowLeft, Loader2, QrCode, Clock } from 'lucide-react';
 import './Payment.css';
 
-const fmt = (n) => new Intl.NumberFormat('vi-VN').format(n) + 'đ';
+const fmt = (n) => new Intl.NumberFormat('vi-VN').format(n || 0) + 'đ';
 
 const PaymentGateway = () => {
     const { state } = useLocation();
@@ -15,11 +15,29 @@ const PaymentGateway = () => {
     const [copied, setCopied] = useState(false);
     const [createdOrder, setCreatedOrder] = useState(null);
     const [loadingInit, setLoadingInit] = useState(true);       
-    const [timeLeft, setTimeLeft] = useState(180);
+    const [timeLeft, setTimeLeft] = useState(300);
+    const [isExpired, setIsExpired] = useState(false);
+    
     const hasInitialized = useRef(false);
+    const isCancelling = useRef(false);
+    const parseServerDate = (dateStr) => {
+    if (!dateStr) return Date.now();
+    if (typeof dateStr === 'number') return dateStr;
 
+    // Tách các thành phần YYYY, MM, DD, HH, mm, ss
+    const parts = String(dateStr).split(/[- T:]/);
+        if (parts.length >= 6) {
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const day = parseInt(parts[2], 10);
+            const hour = parseInt(parts[3], 10);
+            const minute = parseInt(parts[4], 10);
+            const second = parseInt(parts[5], 10);
+            return new Date(year, month, day, hour, minute, second).getTime();
+        }
+        return Date.now();
+    };
     useEffect(() => {
-        // Kiểm tra an toàn: nếu không có state hoặc không có dữ liệu đơn hàng
         if (!state || (!state.orderPayload && !state.createdOrder)) {
             navigate('/', { replace: true });
             return;
@@ -51,82 +69,74 @@ const PaymentGateway = () => {
         };
         initOrder();
     }, [state, navigate, fetchCart]);
-        const handleTimeoutAndRollback = async () => {
+    const handleExpireOrder = async () => {
+        if (isCancelling.current) return;
+        isCancelling.current = true;
+        setIsExpired(true);
         try {
-            // Lấy don_hang_id chính xác theo cấu trúc model mới của bạn
-            const orderId = createdOrder?.don_hang_id || state?.createdOrder?.don_hang_id;
+            const orderId = createdOrder?.don_hang_id || state?.createdOrder?.don_hang_id || createdOrder?.temp_session_id;
             if (orderId) {
-                // Gọi API backend để tiến hành hoàn kho, xóa chi tiết và xóa đơn hàng
                 await orderAPI.cancelExpiredOrder(orderId);
             }
+            toast.error("Đã hết thời gian thanh toán (5 phút). Đơn hàng đã tự động bị hủy!");
         } catch (error) {
-            console.error("Lỗi khi tự động rollback đơn hàng quá hạn:", error);
+            console.error("Lỗi khi tự động hủy đơn hàng quá hạn:", error);
         } finally {
-            toast.error("Đã hết thời gian thanh toán (3 phút). Đơn hàng đã tự động bị hủy và hoàn kho!");
-            navigate('/checkout', { replace: true });
+            setTimeout(() => {
+                navigate('/orders', { replace: true });
+            }, 2000);
         }
     };
-    // Đếm ngược thời gian giữ đơn hàng
-        useEffect(() => {
-        if (loadingInit) return;
-        
-        // Ưu tiên dùng temp_session_id hoặc don_hang_id làm key lưu deadline
-        const sessionKey = createdOrder?.temp_session_id || createdOrder?.don_hang_id || 'general';
-        const storageKey = `payment_deadline_${sessionKey}`;
-        let deadline = localStorage.getItem(storageKey);
-        const now = Date.now();
-
-        if (!deadline) {
-            deadline = now + 180 * 1000; // 3 phút
-            localStorage.setItem(storageKey, deadline);
+    useEffect(() => {
+        if (loadingInit || !createdOrder) return;
+        const createdAt = parseServerDate(createdOrder.ngay_tao);
+        const EXPIRE_DURATION_SEC = 300;// 5 phút
+        const expireAt = createdAt + EXPIRE_DURATION_SEC * 1000;
+        const calculateTimeLeft = () => {
+            const now = Date.now();
+            return Math.floor((expireAt - now) / 1000);
+        };
+        let diff = calculateTimeLeft();
+        if (diff <= 0 && state?.createdOrder) {
+            diff = EXPIRE_DURATION_SEC;
         }
-        const distanceSec = Math.floor((parseInt(deadline, 10) - now) / 1000);
-
-        if (distanceSec <= 0) {
-            localStorage.removeItem(storageKey);
+        if (diff <= 0) {
             setTimeLeft(0);
-
-            // Gọi API hủy đơn và hoàn kho ở backend
-            const handleTimeoutRollback = async () => {
-                try {
-                    // Lấy ID chính xác (ưu tiên don_hang_id hoặc temp_session_id)
-                    const orderId = createdOrder?.don_hang_id || createdOrder?.temp_session_id;
-                    if (orderId) {
-                        await orderAPI.cancelExpiredOrder(orderId); // Gọi service API backend
-                    }
-                } catch (error) {
-                    console.error("Lỗi khi tự động rollback đơn hàng:", error);
-                } finally {
-                    toast.error("Đã hết thời gian thanh toán (3 phút). Đơn hàng đã tự động bị hủy và hoàn kho!");
-                    navigate('/checkout', { replace: true });
-                }
-            };
-
-            handleTimeoutRollback();
+            handleExpireOrder();
             return;
-        } else {
-            setTimeLeft(distanceSec);
         }
-    }, [loadingInit, createdOrder, navigate]);
+        setTimeLeft(diff);
+        const timer = setInterval(() => {
+            const remaining = calculateTimeLeft();
+            if (remaining <= 0) {
+                clearInterval(timer);
+                setTimeLeft(0);
+                handleExpireOrder();
+            } else {
+                setTimeLeft(remaining);
+            }
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [createdOrder, loadingInit]);
 
     const formatTime = (seconds) => {
-        const m = Math.floor(seconds / 60);
-        const s = seconds % 60;
-        return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        const totalSec = Math.max(0, seconds);
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
     };
 
-    // Polling tự động check tiền về qua SePay
+    // Luồng kiểm tra trạng thái thanh toán tự động ngầm
     useEffect(() => {
         const sessionId = createdOrder?.temp_session_id || createdOrder?.don_hang_id;
-        if (!sessionId) return;
+        if (!sessionId || isExpired) return;
 
         const intervalId = setInterval(async () => {
             try {
                 const res = await orderAPI.checkPaymentStatus(sessionId);
                 if (res && (res.is_paid || res.success)) {
                     clearInterval(intervalId);
-                    localStorage.removeItem(`payment_deadline_${sessionId}`);
-                    toast.success("Thanh toán thành công qua SePay!");
+                    toast.success("Thanh toán thành công!");
                     navigate('/confirm', { state: { orderId: res.don_hang_id || sessionId }, replace: true });
                 }
             } catch (error) {
@@ -135,7 +145,7 @@ const PaymentGateway = () => {
         }, 4000);
 
         return () => clearInterval(intervalId);
-    }, [createdOrder, navigate]);
+    }, [createdOrder, navigate, isExpired]);
 
     if (!state || (!state.orderPayload && !state.createdOrder) || loadingInit) {
         return (
@@ -165,10 +175,9 @@ const PaymentGateway = () => {
     return (
         <div className="pg-page">
             <div className="pg-container">
-                <button className="pg-back-link" onClick={() => navigate('/checkout')}>
-                    <ArrowLeft size={16} /> Quay lại trang thanh toán
+                <button className="pg-back-link" onClick={() => navigate('/orders')}>
+                    <ArrowLeft size={16} /> Quay lại trang đơn hàng
                 </button>
-
                 <div className="pg-card-main">
                     <div className="pg-header">
                         <div className="pg-badge"><ShieldCheck size={16} /> Thanh toán bảo mật tự động</div>
@@ -184,18 +193,17 @@ const PaymentGateway = () => {
                             background: '#fef2f2', 
                             border: '1px solid #fecaca', 
                             borderRadius: '20px', 
-                            color: '#dc2626',
+                            color: isExpired ? '#991b1b' : '#dc2626',
                             fontWeight: '600',
                             fontSize: '14px'
                         }}>
-                            <Clock size={16} /> Thời gian giữ đơn: {formatTime(timeLeft)}
+                            <Clock size={16} /> Thời gian giữ đơn: {isExpired ? 'Đã hết hạn' : formatTime(timeLeft)}
                         </div>
                     </div>
-
                     <div className="pg-content-grid">
                         <div className="pg-qr-column">
                             <div className="pg-qr-box">
-                                <img src={sepayQrUrl} alt="QR Code Thanh Toán SePay" className="pg-qr-img" />
+                                <img src={sepayQrUrl} alt="QR Code Thanh Toán" className="pg-qr-img" />
                             </div>
                             <span className="pg-qr-hint"><QrCode size={14} /> Mã QR đã đính kèm chính xác số tiền và nội dung</span>
                         </div>

@@ -20,7 +20,6 @@ const CategoryPublisherManagement = () => {
     try {
       setLoading(true);
       const data = await AdminAPI.getCategories();
-      // Spring Boot Page structure: { content: [] }
       setCategories(data?.content || data || []);
     } catch (err) {
       toast.error('Lỗi tải danh mục từ Server');
@@ -81,35 +80,44 @@ const CategoryPublisherManagement = () => {
   };
 
   return (
-    <div className="category-management animate-in">
-      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '32px', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginRight: 'auto' }}>
-          <h3 style={{ margin: 0, fontWeight: 500, fontSize: '18px' }}>Danh mục</h3>
-        </div>
-        <button onClick={() => handleOpenModal()} className="btn btn-primary">
+    <div className="category-management animate-in" style={{ padding: '24px', background: '#f8fafc', minHeight: '100vh' }}>
+      
+      {/* Header chuẩn không tràn nút */}
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', background: '#fff', padding: '16px 24px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#1e293b' }}>Quản lý Danh mục</h3>
+        <button 
+          onClick={() => handleOpenModal()} 
+          className="btn btn-primary"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '6px', fontWeight: 500, fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap' }}
+        >
           <Plus size={16} /> Thêm mới
         </button>
       </header>
 
-      <div className="admin-table-container">
-        <table className="admin-table">
+      {/* Bảng phân chia tỉ lệ cột chuẩn xác */}
+      <div className="admin-table-container" style={{ background: '#fff', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+        <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', tableLayout: 'fixed' }}>
           <thead>
-            <tr>
-              <th style={{ width: '120px' }}>ID</th>
-              <th>Tên phân loại (Danh mục)</th>
-              <th className="text-center" style={{ width: '150px' }}>Thao tác</th>
+            <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+              <th style={{ width: '15%', padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>ID</th>
+              <th style={{ width: '70%', padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Tên phân loại (Danh mục)</th>
+              <th style={{ width: '15%', padding: '12px 16px', textAlign: 'center', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-               [1,2].map(i => <tr key={i}><td colSpan="3" style={{ padding: '24px' }}><div className="skeleton" style={{ height: '40px', borderRadius: '2px' }} /></td></tr>)
+              [1, 2, 3].map(i => (
+                <tr key={i}>
+                  <td colSpan="3" style={{ padding: '24px' }}>
+                    <div className="skeleton" style={{ height: '40px', borderRadius: '4px' }} />
+                  </td>
+                </tr>
+              ))
             ) : categories?.length === 0 ? (
               <tr>
-                <td colSpan="3">
-                  <div className="empty-state">
-                    <Folder className="empty-state-icon" style={{ margin: '0 auto 16px', color: 'var(--admin-text-light)' }} />
-                    <p style={{ fontWeight: 500, color: 'var(--admin-text-muted)' }}>Chưa có danh mục nào.</p>
-                  </div>
+                <td colSpan="3" style={{ padding: '40px 0', textAlign: 'center', color: '#94a3b8' }}>
+                  <Folder className="empty-state-icon" style={{ margin: '0 auto 12px', color: '#cbd5e1' }} size={32} />
+                  <p style={{ fontWeight: 500, margin: 0 }}>Chưa có danh mục nào.</p>
                 </td>
               </tr>
             ) : (
@@ -121,17 +129,32 @@ const CategoryPublisherManagement = () => {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ delay: idx * 0.03 }}
+                    style={{ borderBottom: '1px solid #f1f5f9' }}
                   >
-                    <td><div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 500, color: 'var(--admin-text-light)', fontSize: '13px' }}>{cat?.id}</div></td>
-                    <td>
-                      <div style={{ fontWeight: 500, fontSize: '14px', color: 'var(--admin-text-head)' }}>{cat?.tenLoai}</div>
+                    <td style={{ padding: '12px 16px', textAlign: 'left', verticalAlign: 'middle', fontWeight: 500, color: '#64748b' }}>
+                      #{cat?.id}
                     </td>
-                    <td className="text-center">
-                      <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                        <button onClick={() => handleOpenModal(cat)} className="btn btn-secondary" style={{ minWidth: '32px', minHeight: '32px', padding: 0 }}>
+
+                    <td style={{ padding: '12px 16px', textAlign: 'left', verticalAlign: 'middle' }}>
+                      <div style={{ fontWeight: 600, fontSize: '14px', color: '#1e293b' }}>
+                        {cat?.tenLoai}
+                      </div>
+                    </td>
+
+                    <td style={{ padding: '12px 16px', textAlign: 'center', verticalAlign: 'middle' }}>
+                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', alignItems: 'center' }}>
+                        <button 
+                          onClick={() => handleOpenModal(cat)} 
+                          className="btn btn-secondary" 
+                          style={{ padding: '6px', borderRadius: '4px', background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                        >
                           <Edit2 size={14} />
                         </button>
-                        <button onClick={() => handleDelete(cat?.id)} className="btn btn-danger" style={{ minWidth: '32px', minHeight: '32px', padding: 0 }}>
+                        <button 
+                          onClick={() => handleDelete(cat?.id)} 
+                          className="btn btn-danger" 
+                          style={{ padding: '6px', borderRadius: '4px', background: '#fff', color: '#ef4444', border: '1px solid #fca5a5', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                        >
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -144,6 +167,7 @@ const CategoryPublisherManagement = () => {
         </table>
       </div>
 
+      {/* Modal Thêm / Cập nhật Danh mục */}
       <AnimatePresence>
         {showModal && (
           <div className="admin-modal-overlay">
@@ -152,22 +176,51 @@ const CategoryPublisherManagement = () => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               className="admin-modal-content"
-              style={{ maxWidth: '400px' }}
+              style={{ maxWidth: '420px', background: '#fff', borderRadius: '12px', overflow: 'hidden' }}
             >
-              <div style={{ padding: '20px 32px', borderBottom: '1px solid var(--admin-divider)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 500 }}>{editingCat ? 'Cập nhật danh mục' : 'Thêm mới danh mục'}</h3>
-                <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary" style={{ minWidth: '32px', minHeight: '32px', padding: 0, borderRadius: '50%' }}><X size={16} /></button>
+              <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#1e293b' }}>
+                  {editingCat ? 'Cập nhật danh mục' : 'Thêm mới danh mục'}
+                </h3>
+                <button 
+                  type="button" 
+                  onClick={() => setShowModal(false)} 
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+                >
+                  <X size={18} />
+                </button>
               </div>
               
-              <form onSubmit={handleSubmit} style={{ padding: '32px' }}>
-                <div className="form-group">
-                  <label className="form-label">Tên danh mục</label>
-                  <input required className="form-control" value={tenLoai} onChange={(e) => setTenLoai(e.target.value)} placeholder="Nhập tên phân loại..." />
+              <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
+                <div className="form-group" style={{ marginBottom: '20px' }}>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '8px', fontSize: '13px', fontWeight: 500, color: '#334155' }}>
+                    Tên danh mục
+                  </label>
+                  <input 
+                    required 
+                    className="form-control" 
+                    value={tenLoai} 
+                    onChange={(e) => setTenLoai(e.target.value)} 
+                    placeholder="Nhập tên phân loại..." 
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  />
                 </div>
                 
-                <div style={{ display: 'flex', gap: '16px', justifyContent: 'flex-end', marginTop: '24px' }}>
-                  <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">Hủy</button>
-                  <button type="submit" className="btn btn-primary" disabled={submitting}>
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                  <button 
+                    type="button" 
+                    onClick={() => setShowModal(false)} 
+                    className="btn btn-secondary"
+                    style={{ padding: '8px 16px', borderRadius: '6px', background: '#f1f5f9', border: '1px solid #cbd5e1', color: '#475569', cursor: 'pointer' }}
+                  >
+                    Hủy
+                  </button>
+                  <button 
+                    type="submit" 
+                    className="btn btn-primary" 
+                    disabled={submitting}
+                    style={{ padding: '8px 16px', borderRadius: '6px', background: '#2563eb', color: '#fff', border: 'none', cursor: 'pointer' }}
+                  >
                     {submitting ? 'Đang lưu...' : 'Lưu danh mục'}
                   </button>
                 </div>

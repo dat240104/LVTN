@@ -4,9 +4,11 @@ import { useAuth } from '../contexts/AuthContext';
 
 /**
  * ProtectedRoute
- * Hợp phần bảo mật để ngăn chặn truy cập trái phép vào các trang nhạy cảm (Admin, Profile, v.v.)
+ * Hợp phần bảo mật phân quyền:
+ * - Admin (1) & Staff (3): Cho phép truy cập giao diện Quản trị /admin
+ * - Khách/User thường (2): Chỉ truy cập các trang mua sắm
  */
-const ProtectedRoute = ({ children, adminOnly = false }) => {
+const ProtectedRoute = ({ children, adminOnly = false, allowDashboard = false }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -18,16 +20,29 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
     );
   }
 
-  // 1. Kiểm tra đăng nhập
+  // 1. Kiểm tra chưa đăng nhập -> Đẩy về trang /login
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // 2. Kiểm tra quyền Admin (nếu có yêu cầu)
-  const isAdmin = ['1'].includes(
-    user?.role || user?.quyen || user?.loai_nguoi_dung || user?.thong_tin_chi_tiet?.loai_nguoi_dung
-  );
+  // Lấy vai trò từ user object
+  const userRole = String(
+    user?.role ?? user?.quyen ?? user?.loai_nguoi_dung ?? user?.thong_tin_chi_tiet?.loai_nguoi_dung ?? ''
+  ).trim();
+
+  const isAdmin = userRole === '1';
+  const isStaff = userRole === '3';
+  const isDashboardUser = isAdmin || isStaff;
+
+  if (isDashboardUser && !location.pathname.startsWith('/admin')) {
+    return <Navigate to="/admin" replace />;
+  }
+
   if (adminOnly && !isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
+
+  if (allowDashboard && !isDashboardUser) {
     return <Navigate to="/" replace />;
   }
 

@@ -1,0 +1,226 @@
+.staff-sales-page {
+  padding: 24px;
+}
+
+.staff-sales-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.staff-sales-header h2 {
+  margin: 0 0 4px;
+}
+
+.staff-sales-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.staff-sales-summary > div {
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  text-align: center;
+}
+
+.staff-sales-summary strong {
+  display: block;
+  font-size: 1.25rem;
+  margin-bottom: 4px;
+}
+
+.staff-sales-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1.75fr 1.25fr;
+}
+
+.card-panel {
+  padding: 20px;
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+}
+
+.staff-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.staff-card-header h3 {
+  margin: 0;
+}
+
+.staff-search-form {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.staff-search-input-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #f9fafb;
+}
+
+.staff-search-input-wrap input {
+  border: none;
+  width: 100%;
+  outline: none;
+  background: transparent;
+}
+
+.staff-search-button {
+  min-width: 150px;
+}
+
+.staff-book-list {
+  display: grid;
+  gap: 12px;
+  max-height: 580px;
+  overflow: auto;
+}
+
+.staff-book-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  background: #f8fafc;
+}
+
+.staff-book-item h4 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.staff-book-item p,
+.staff-book-item span {
+  margin: 0;
+  color: #475569;
+  font-size: 0.9rem;
+}
+
+.staff-book-item-right {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.staff-book-price {
+  font-weight: 700;
+}
+
+.staff-empty,
+.staff-loading {
+  padding: 22px;
+  color: #64748b;
+  background: #f8fafc;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.staff-order-form {
+  display: grid;
+  gap: 16px;
+}
+
+.staff-form-group {
+  display: grid;
+  gap: 8px;
+}
+
+.staff-form-group label {
+  font-weight: 600;
+}
+
+.staff-form-group input,
+.staff-form-group textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  outline: none;
+  font-size: 0.95rem;
+  background: #fff;
+}
+
+.staff-order-items {
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  padding: 18px;
+  background: #fafafb;
+}
+
+.staff-order-items-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.staff-order-items-list {
+  display: grid;
+  gap: 12px;
+}
+
+.staff-order-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  align-items: center;
+}
+
+.staff-order-item-meta {
+  display: flex;
+  gap: 10px;
+  color: #64748b;
+  margin-top: 8px;
+}
+
+.staff-order-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.staff-order-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: #f8fafc;
+}
+
+.staff-order-footer p {
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .staff-sales-grid {
+    grid-template-columns: 1fr;
+  }
+}

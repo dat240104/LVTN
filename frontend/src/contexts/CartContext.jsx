@@ -10,25 +10,37 @@ export const CartProvider = ({ children }) => {
   const [loadingCart, setLoadingCart] = useState(true);
 
   const fetchCart = useCallback(async () => {
+    // 🎯 Lấy ID quyền của tài khoản (1: Admin, 2: User, 3: Staff)
+    const userRole = Number(
+      user?.role ?? 
+      user?.loai_nguoi_dung ?? 
+      user?.loai_nguoi_dung_id ?? 
+      0
+    );
+    if (!user || userRole !== 2) {
+      setCartItems([]);
+      setLoadingCart(false);
+      return; 
+    }
     setLoadingCart(true);
-      try {
-          const res = await cartAPI.getCart();
-          if (res && res.data) {
-              const items = res.data.thong_tin_gio_hang?.chitietgiohangs || [];
-              setCartItems(items);
-          }
-      } catch (error) {
-          console.error('Lỗi:', error);
-      } finally {
-          setLoadingCart(false);
+    try {
+      const res = await cartAPI.getCart();
+      if (res && res.data) {
+        const items = res.data.thong_tin_gio_hang?.chitietgiohangs || [];
+        setCartItems(items);
       }
+    } catch (error) {
+      console.error('Lỗi khi tải giỏ hàng:', error);
+      setCartItems([]);
+    } finally {
+      setLoadingCart(false);
+    }
   }, [user]);
 
   useEffect(() => {
     fetchCart();
   }, [fetchCart]);
 
-  // Tính tổng số lượng dựa trên 'so_luong' trong DB
   const cartCount = (cartItems || []).reduce((acc, item) => {
     return acc + (parseInt(item?.so_luong) || 0);
   }, 0);

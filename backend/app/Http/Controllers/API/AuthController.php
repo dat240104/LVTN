@@ -184,4 +184,18 @@ class AuthController extends Controller
             'message' => 'Đăng xuất thành công!'
         ], 200);
     }
+    public function forgetpassword(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email|exists:taikhoan,email',
+        ], [
+            'email.required' => 'Vui lòng nhập email',
+            'email.email'    => 'Email không hợp lệ',
+            'email.exists'   => 'Email không tồn tại trong hệ thống',
+        ]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Đường dẫn đặt lại mật khẩu đã được gửi đến email của bạn.'
+        ], 200);
+    }
 }

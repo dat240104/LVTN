@@ -35,7 +35,7 @@ const BookManagement = () => {
     so_luong_ton: '',
     loai_sach: '',
     mo_ta: '',
-    trang_thai: 1,
+    trang_thai:'',
     trong_luong: '',
     chieu_dai: '',
     chieu_rong: '',
@@ -48,6 +48,7 @@ const BookManagement = () => {
   useEffect(() => {
     fetchData();
   }, [page]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       if (page === 1) fetchData();
@@ -57,126 +58,115 @@ const BookManagement = () => {
   }, [searchSachTerm, searchTacGiaTerm]);
 
   const fetchData = async () => {
-      try {
-          setLoading(true);
-          const [booksRes, catsRes, campaignRes] = await Promise.all([
-              AdminAPI.getBooks({ search: searchSachTerm, page: page, size: 8 }),
-              AdminAPI.getCategories(),
-              AdminAPI.getChienDich()
-          ]);
-          if (booksRes?.content?.length > 0) {
-            console.log("BOOK ĐẦU TIÊN:", booksRes.content[0]);
-          }
-          if (booksRes && Array.isArray(booksRes.content)) {
-              setBooks(booksRes.content);
-              setTotalPages(booksRes.totalPages || 1);
-          } else {
-              setBooks([]);
-          }
-          console.log("Dữ liệu chiến dịch thực tế từ API:", booksRes?.data);
-          const catData = catsRes?.data?.data || catsRes?.data || catsRes || [];
-          setCategories(Array.isArray(catData) ? catData : []);
-          const camData = campaignRes?.data?.data || campaignRes?.data || [];
-          setCampaigns(Array.isArray(camData) ? camData : []);
-      } catch (err) {
-          console.error("Lỗi fetch:", err);
-          toast.error('Lỗi kết nối dữ liệu từ Server');
-      } finally {
-          setLoading(false);
+    try {
+      setLoading(true);
+      const [booksRes, catsRes, campaignRes] = await Promise.all([
+        AdminAPI.getBooks({ search: searchSachTerm, page: page, size: 8 }),
+        AdminAPI.getCategories(),
+        AdminAPI.getChienDich()
+      ]);
+      
+      if (booksRes && Array.isArray(booksRes.content)) {
+        setBooks(booksRes.content);
+        setTotalPages(booksRes.totalPages || 1);
+      } else {
+        setBooks([]);
       }
-  };
-  const handleSearchTacGia = async (val) => {
-      if (val.length > 0) {
-        try {
-            const res = await AdminAPI.searchTacGia(val);
-            const data = res.data || [];
-            setSuggestions(data);
-            setShowSuggestions(true);
-        } catch (err) {
-            console.error("Lỗi tìm kiếm:", err);
-        }
-    } else {
-        setShowSuggestions(false);
+      
+      const catData = catsRes?.data?.data || catsRes?.data || catsRes || [];
+      setCategories(Array.isArray(catData) ? catData : []);
+      const camData = campaignRes?.data?.data || campaignRes?.data || [];
+      setCampaigns(Array.isArray(camData) ? camData : []);
+    } catch (err) {
+      console.error("Lỗi fetch:", err);
+      toast.error('Lỗi kết nối dữ liệu từ Server');
+    } finally {
+      setLoading(false);
     }
   };
-  const addAuthor = (author) => {
-      if (!selectedAuthors.find(a => a.tac_gia_id === author.tac_gia_id)) {
-          setSelectedAuthors([...selectedAuthors, author]);
+
+  const handleSearchTacGia = async (val) => {
+    if (val.length > 0) {
+      try {
+        const res = await AdminAPI.searchTacGia(val);
+        const data = res.data || [];
+        setSuggestions(data);
+        setShowSuggestions(true);
+      } catch (err) {
+        console.error("Lỗi tìm kiếm:", err);
       }
-      setSearchTacGiaTerm('');
-      setSuggestions([]);
+    } else {
+      setShowSuggestions(false);
+    }
   };
-  const removeAuthor = (id) => {
-      setSelectedAuthors(selectedAuthors.filter(a => a.tac_gia_id !== id));
-  };
+
   const handleOpenModal = (book = null) => {
-      setSelectedFile(null);
-      setPreviewUrl('');
-      if (book) {
-          console.log("Book edit:", book);
-          setEditingBook(book);
-          if (book.tacGia) {
-              setSelectedAuthors([
-                  {
-                      tac_gia_id: book.tacGia.id,
-                      ten_tac_gia: book.tacGia.ten
-                  }
-              ]);
-          } else {
-              setSelectedAuthors([]);
+    setSelectedFile(null);
+    setPreviewUrl('');
+    if (book) {
+      setEditingBook(book);
+      if (book.tacGia) {
+        setSelectedAuthors([
+          {
+            tac_gia_id: book.tacGia.id,
+            ten_tac_gia: book.tacGia.ten
           }
-          setFormData({
-              ten_sach: book.tenSach || '',
-              ten_tac_gia: '',
-              nha_xuat_ban: book.nhaXuatBan || '',
-              gia: book.gia || '',
-              so_luong_ton: book.soLuong || '',
-              loai_sach: 
-                    book.loaiSach?.id?.loai_sach_id ? String(book.loaiSach.id.loai_sach_id) :
-                    book.loaiSach?.id?.id ? String(book.loaiSach.id.id) :
-                    typeof book.loaiSach?.id === 'number' || typeof book.loaiSach?.id === 'string' ? String(book.loaiSach.id) :
-                    book.loai_sach_id ? String(book.loai_sach_id) :
-                    book.loai_sach?.id ? String(book.loai_sach.id) :
-                    book.loai_sach ? String(book.loai_sach) : '',
-              mo_ta: book.moTa || '',
-              trang_thai: book.trangThai ?? 1,
-              trong_luong: book.trongLuong || '',
-              so_trang: book.soTrang || '',
-              chieu_dai: book.chieuDai || '',
-              chieu_rong: book.chieuRong || '', 
-              chieu_cao: book.chieuCao || '',
-              anh_bia: book.anhBia || '',
-              chien_dich: book.chienDich?.id?.chien_dich_id 
-              ? String(book.chienDich.id.chien_dich_id) 
-              : (book.chienDich?.chien_dich_id || book.chienDich?.id ? String(book.chienDich.chien_dich_id || book.chienDich.id) : '')
-          });
-          if (book.anhBia) {
-              setPreviewUrl(book.anhBia);
-          }
+        ]);
       } else {
-          setEditingBook(null);
-          setSelectedAuthors([]);
-          setFormData({
-              ten_sach: '',
-              ten_tac_gia: '',
-              nha_xuat_ban: '',
-              gia: '',
-              so_luong_ton: '',
-              loai_sach: '',
-              mo_ta: '',
-              trang_thai: 1,
-              trong_luong: '',
-              so_trang: '',
-              chieu_dai: '',
-              chieu_rong: '',
-              chieu_cao: '',
-              anh_bia: '',
-              chien_dich: ''
-          });
+        setSelectedAuthors([]);
       }
-      setShowModal(true);
+      setFormData({
+        ten_sach: book.tenSach || '',
+        ten_tac_gia: '',
+        nha_xuat_ban: book.nhaXuatBan || '',
+        gia: book.gia || '',
+        so_luong_ton: book.soLuong || '',
+        loai_sach: 
+          book.loaiSach?.id?.loai_sach_id ? String(book.loaiSach.id.loai_sach_id) :
+          book.loaiSach?.id?.id ? String(book.loaiSach.id.id) :
+          typeof book.loaiSach?.id === 'number' || typeof book.loaiSach?.id === 'string' ? String(book.loaiSach.id) :
+          book.loai_sach_id ? String(book.loai_sach_id) :
+          book.loai_sach?.id ? String(book.loai_sach.id) :
+          book.loai_sach ? String(book.loai_sach) : '',
+        mo_ta: book.moTa || '',
+        trang_thai: book.trangThai ?? 1,
+        trong_luong: book.trongLuong || '',
+        so_trang: book.soTrang || '',
+        chieu_dai: book.chieuDai || '',
+        chieu_rong: book.chieuRong || '', 
+        chieu_cao: book.chieuCao || '',
+        anh_bia: book.anhBia || '',
+        chien_dich: book.chienDich?.id?.chien_dich_id 
+          ? String(book.chienDich.id.chien_dich_id) 
+          : (book.chienDich?.chien_dich_id || book.chienDich?.id ? String(book.chienDich.chien_dich_id || book.chienDich.id) : '')
+      });
+      if (book.anhBia) {
+        setPreviewUrl(book.anhBia);
+      }
+    } else {
+      setEditingBook(null);
+      setSelectedAuthors([]);
+      setFormData({
+        ten_sach: '',
+        ten_tac_gia: '',
+        nha_xuat_ban: '',
+        gia: '',
+        so_luong_ton: '',
+        loai_sach: '',
+        mo_ta: '',
+        trang_thai: 1,
+        trong_luong: '',
+        so_trang: '',
+        chieu_dai: '',
+        chieu_rong: '',
+        chieu_cao: '',
+        anh_bia: '',
+        chien_dich: ''
+      });
+    }
+    setShowModal(true);
   };
-  console.log("Dữ liệu sách đang được chỉnh sửa:", editingBook);
+
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -190,191 +180,195 @@ const BookManagement = () => {
   };
 
   const handleSubmit = async (e) => {
-      e.preventDefault();
-      if (submitting) return;
-      console.log(formData)
-      const categoryId = parseInt(formData.loai_sach);
-      if (!formData.loai_sach || isNaN(categoryId)) {
-        toast.error('Vui lòng chọn danh mục hợp lệ');
-        return;
-      }
-
-      if (selectedAuthors.length === 0) {
-        toast.error('Vui lòng chọn ít nhất một tác giả');
-        return;
-      }
-
-      setSubmitting(true);
-      const loadingToast = toast.loading('Đang cập nhật sản phẩm...');
-      try {
-        const formPayload = new FormData();
-        formPayload.append('ten_sach', formData.ten_sach);
-        selectedAuthors.forEach(author => {
-          formPayload.append('tac_gia_ids[]', author.tac_gia_id);
-        });
-        formPayload.append('nha_xuat_ban', formData.nha_xuat_ban || '');
-        formPayload.append('gia', parseFloat(formData.gia) || 0);
-        formPayload.append('so_luong_ton', parseInt(formData.so_luong_ton) || 0);
-        formPayload.append('loai_sach', categoryId);
-        formPayload.append('mo_ta', formData.mo_ta || '');
-        formPayload.append('trang_thai', parseInt(formData.trang_thai));
-        formPayload.append('trong_luong', parseInt(formData.trong_luong) || 0);
-        formPayload.append('so_trang', parseInt(formData.so_trang) || 0);
-        formPayload.append('chieu_dai', parseFloat(formData.chieu_dai) || 0);
-        formPayload.append('chieu_rong', parseFloat(formData.chieu_rong) || 0);
-        formPayload.append('chieu_cao', parseFloat(formData.chieu_cao) || 0);
-        formPayload.append('chien_dich', formData.chien_dich || '');
-        console.log("FormData trước khi gửi:", Array.from(formPayload.entries()));
-        if (selectedFile) {
-          formPayload.append('anh_bia_file', selectedFile);
-        } else if (editingBook && formData.anh_bia) {
-          formPayload.append('anh_bia', formData.anh_bia);
-        }
-        if (editingBook) {
-          await AdminAPI.updateBook(editingBook.id, formPayload);
-          toast.success('Cập nhật sản phẩm thành công!', { id: loadingToast });
-        } else {
-          await AdminAPI.addBook(formPayload);
-          toast.success('Thêm sản phẩm mới thành công!', { id: loadingToast });
-        }
-        setShowModal(false);
-        fetchData();
-      } catch (err) {
-        toast.error(`Lỗi: ${err.response?.data?.message || err.message}`, { id: loadingToast });
-      } finally {
-        setSubmitting(false);
-      }
-    };
-
-    const handleDelete = async (id) => {
+    e.preventDefault();
+    if (submitting) return;
     
+    const categoryId = parseInt(formData.loai_sach);
+    if (!formData.loai_sach || isNaN(categoryId)) {
+      toast.error('Vui lòng chọn danh mục hợp lệ');
+      return;
+    }
+
+    if (selectedAuthors.length === 0) {
+      toast.error('Vui lòng chọn ít nhất một tác giả');
+      return;
+    }
+
+    setSubmitting(true);
+    const loadingToast = toast.loading('Đang cập nhật sản phẩm...');
+    try {
+      const formPayload = new FormData();
+      formPayload.append('ten_sach', formData.ten_sach);
+      selectedAuthors.forEach(author => {
+        formPayload.append('tac_gia_ids[]', author.tac_gia_id);
+      });
+      formPayload.append('nha_xuat_ban', formData.nha_xuat_ban || '');
+      formPayload.append('gia', parseFloat(formData.gia) || 0);
+      formPayload.append('so_luong_ton', parseInt(formData.so_luong_ton) || 0);
+      formPayload.append('loai_sach', categoryId);
+      formPayload.append('mo_ta', formData.mo_ta || '');
+      formPayload.append('trang_thai', parseInt(formData.trang_thai));
+      formPayload.append('trong_luong', parseInt(formData.trong_luong) || 0);
+      formPayload.append('so_trang', parseInt(formData.so_trang) || 0);
+      formPayload.append('chieu_dai', parseFloat(formData.chieu_dai) || 0);
+      formPayload.append('chieu_rong', parseFloat(formData.chieu_rong) || 0);
+      formPayload.append('chieu_cao', parseFloat(formData.chieu_cao) || 0);
+      formPayload.append('chien_dich', formData.chien_dich || '');
+      
+      if (selectedFile) {
+        formPayload.append('anh_bia_file', selectedFile);
+      } else if (editingBook && formData.anh_bia) {
+        formPayload.append('anh_bia', formData.anh_bia);
+      }
+
+      if (editingBook) {
+        await AdminAPI.updateBook(editingBook.id, formPayload);
+        toast.success('Cập nhật sản phẩm thành công!', { id: loadingToast });
+      } else {
+        await AdminAPI.addBook(formPayload);
+        toast.success('Thêm sản phẩm mới thành công!', { id: loadingToast });
+      }
+      setShowModal(false);
+      fetchData();
+    } catch (err) {
+      toast.error(`Lỗi: ${err.response?.data?.message || err.message}`, { id: loadingToast });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  const handleDelete = async (id) => {
     if (!window.confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')) return;
     try {
       await AdminAPI.deleteBook(id);
       toast.success('Đã xóa sản phẩm');
       fetchData();
     } catch (err) {
-      const message =
-        err?.response?.data?.message ||
-        err?.message
-      toast.error(message);
+      toast.error(err?.response?.data?.message || err?.message);
     }
   };
-  console.log("Dữ liệu trong state books:", books);
+
   return (
-    <div className="book-management animate-in">
-      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '32px', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginRight: 'auto' }}>
-          <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 500 }}>Quản lý Sản phẩm</h3>
+    <div className="book-management animate-in" style={{ padding: '24px', background: '#f8fafc', minHeight: '100vh' }}>
+      
+      {/* 1. Header chuẩn gọn gàng */}
+      <header className="book-management-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', background: '#fff', padding: '16px 24px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#1e293b' }}>Quản lý Sản phẩm</h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ position: 'relative', width: '280px' }}>
+            <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} size={16} />
+            <input
+              type="text"
+              placeholder="Tìm kiếm sách, tác giả..."
+              className="form-control"
+              style={{ width: '100%', padding: '8px 12px 8px 36px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+              value={searchSachTerm}
+              onChange={(e) => setSearchSachTerm(e.target.value)}
+            />
+          </div>
+          <button onClick={() => handleOpenModal()} className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '6px', fontWeight: 500, fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            <Plus size={16} /> Thêm mới
+          </button>
         </div>
-        <div style={{ position: 'relative', width: '240px' }}>
-          <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--admin-text-light)' }} size={14} />
-          <input
-            type="text"
-            placeholder="Tìm kiếm sách, tác giả..."
-            className="form-control"
-            style={{ paddingLeft: '36px' }}
-            value={searchSachTerm}
-            onChange={(e) => setSearchSachTerm(e.target.value)}
-          />
-        </div>
-        <button onClick={() => handleOpenModal()} className="btn btn-primary">
-          <Plus size={16} /> Thêm mới
-        </button>
       </header>
 
-      <div className="admin-table-container">
-        <table className="admin-table">
+      {/* 2. Bảng chia tỉ lệ cố định bằng table-layout fixed */}
+      <div className="admin-table-container" style={{ background: '#fff', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+        <table className="admin-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', tableLayout: 'fixed' }}>
           <thead>
-            <tr>
-              <th>Thông tin Sản phẩm</th>
-              <th>Danh mục</th>
-              <th>Giá niêm yết</th>
-              <th className="text-center">Kho</th>
-              <th className="text-center">Trạng thái</th>
-              <th className="text-center">Hành động</th>
+            <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+              <th style={{ width: '38%', padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Thông tin Sản phẩm</th>
+              <th style={{ width: '16%', padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Danh mục</th>
+              <th style={{ width: '14%', padding: '12px 16px', textAlign: 'left', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Giá niêm yết</th>
+              <th style={{ width: '8%', padding: '12px 16px', textAlign: 'center', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Kho</th>
+              <th style={{ width: '12%', padding: '12px 16px', textAlign: 'center', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Trạng thái</th>
+              <th style={{ width: '12%', padding: '12px 16px', textAlign: 'center', fontWeight: 600, color: '#475569', fontSize: '11px', textTransform: 'uppercase' }}>Hành động</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              [1, 2, 3, 4].map(i => (
+              [1, 2, 3, 4].map((i) => (
                 <tr key={`book-skeleton-${i}`}>
                   <td colSpan="6" style={{ padding: '24px' }}>
-                    <div className="skeleton" style={{ height: '40px', borderRadius: '2px' }} />
+                    <div className="skeleton" style={{ height: '40px', borderRadius: '4px' }} />
                   </td>
                 </tr>
               ))
-            ) : (!books || !Array.isArray(books) || books.length === 0) ? (
+            ) : !books || !Array.isArray(books) || books.length === 0 ? (
               <tr>
-                <td colSpan="6">
-                  <div className="empty-state" style={{ padding: '40px 0', textAlgin: 'center', width: '100%' }}>
-                    <p style={{ fontWeight: 500, color: 'var(--admin-text-muted)' }}>
-                      {!books ? "Biến books đang bị null/undefined!" : !Array.isArray(books) ? "Biến books không phải là một mảng!" : "Chưa có dữ liệu sản phẩm nào trong Database."}
-                    </p>
-                  </div>
+                <td colSpan="6" style={{ padding: '40px 0', textAlign: 'center', color: '#94a3b8' }}>
+                  Chưa có dữ liệu sản phẩm nào trong Database.
                 </td>
               </tr>
             ) : (
               books.map((book, idx) => {
-                // console.log("Cấu trúc sách hiện tại:", idx, book);
                 const rowKey = book?.id ? `book-row-${book.id}` : `book-idx-${idx}`;
                 return (
-                  <tr key={rowKey}>
-                    <td>
-                      <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                        <div style={{ width: '40px', height: '56px', background: '#f0f0f0', borderRadius: '2px', overflow: 'hidden', flexShrink: 0 }}>
+                  <tr key={rowKey} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                    
+                    {/* Cột 1: Thông tin sản phẩm */}
+                    <td style={{ padding: '12px 16px', textAlign: 'left', verticalAlign: 'middle' }}>
+                      <div style={{ display: 'flex', gap: '12px', alignItems: 'center', overflow: 'hidden' }}>
+                        <div style={{ width: '40px', height: '54px', background: '#f1f5f9', borderRadius: '4px', overflow: 'hidden', flexShrink: 0, border: '1px solid #e2e8f0' }}>
                           {book?.anhBia ? (
                             <img src={book.anhBia} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           ) : (
                             <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ccc', fontSize: '10px' }}>No Img</div>
                           )}
                         </div>
-                        <div>
-                          <div style={{ fontWeight: 500, fontSize: '14px', color: '#333' }}>
-                            {book?.tenSach || <span style={{ color: 'red' }}>Sai trường tenSach?</span>}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 600, fontSize: '13px', color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {book?.tenSach || 'Chưa có tên'}
                           </div>
-                          <div style={{ fontSize: '12px', color: '#999' }}>
-                            {book?.tacGia?.ten || "Không rõ tác giả"}
+                          <div style={{ fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {book?.tacGia?.ten || 'Không rõ tác giả'}
                           </div>
                         </div>
                       </div>
                     </td>
 
-                    <td>
-                      <span style={{ fontSize: '12px', padding: '4px 10px', background: '#f5f5f5', borderRadius: '2px', fontWeight: 500 }}>
-                        {book?.loaiSach?.tenLoai ||
-                        book?.theLoai?.tenLoai ||
-                        book?.category?.name ||
-                        <span style={{ color: 'orange' }}>Chưa map đúng danh mục</span>}
+                    {/* Cột 2: Danh mục */}
+                    <td style={{ padding: '12px 16px', textAlign: 'left', verticalAlign: 'middle' }}>
+                      <span style={{ display: 'inline-block', padding: '4px 10px', background: '#f1f5f9', color: '#475569', borderRadius: '4px', fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                        {book?.loaiSach?.tenLoai || book?.theLoai?.tenLoai || 'Chưa phân loại'}
                       </span>
                     </td>
 
-                    <td>
-                      <div style={{ fontWeight: 500 }}>
+                    {/* Cột 3: Giá */}
+                    <td style={{ padding: '12px 16px', textAlign: 'left', verticalAlign: 'middle' }}>
+                      <div style={{ fontWeight: 600, color: '#1e293b' }}>
                         {book?.gia ? `${Number(book.gia).toLocaleString()}đ` : '0đ'}
                       </div>
                     </td>
 
-                    <td className="text-center">
-                      <span>{book?.soLuong ?? book?.so_luong ?? 0}</span>
+                    {/* Cột 4: Kho */}
+                    <td style={{ padding: '12px 16px', textAlign: 'center', verticalAlign: 'middle' }}>
+                      <span style={{ fontWeight: 500 }}>{book?.soLuong ?? book?.so_luong ?? 0}</span>
+                    </td>
+                          
+                    {/* Cột 5: Trạng thái */}
+                    <td style={{ padding: '12px 16px', textAlign: 'center', verticalAlign: 'middle' }}>
+                      {(() => {
+                        const stock = Number(book?.soLuong) === 0;
+                        return (
+                          <span style={{
+                            display: 'inline-block', padding: '4px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: 600, whiteSpace: 'nowrap',
+                            background: stock ? '#fee2e2' : '#dcfce7',
+                            color: stock ? '#b91c1c' : '#15803d'
+                          }}>
+                            {stock ? 'Hết hàng' : 'Còn hàng'}
+                          </span>
+                        );
+                      })()}
                     </td>
 
-                    <td className="text-center">
-                      <span style={{
-                        fontSize: '11px', fontWeight: 500, padding: '4px 12px', borderRadius: '12px',
-                        background: Number(book?.trangThai) === 1 ? '#e6fffa' : '#fff5f5',
-                        color: Number(book?.trangThai) === 1 ? '#047481' : '#c53030'
-                      }}>
-                        {Number(book?.trangThai) === 1 ? 'Còn Hàng' : 'Ngưng bán'}
-                      </span>
-                    </td>
-
-                    <td className="text-center">
-                      <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                        <button onClick={() => handleOpenModal(book)} className="btn btn-secondary" style={{ padding: '2px 8px', fontSize: '12px' }}>Sửa</button>
-                        <button onClick={() => handleDelete(book?.id)} className="btn btn-danger" style={{ padding: '2px 8px', fontSize: '12px' }}>Xóa</button>
+                    {/* Cột 6: Hành động */}
+                    <td style={{ padding: '12px 16px', textAlign: 'center', verticalAlign: 'middle' }}>
+                      <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', alignItems: 'center' }}>
+                        <button onClick={() => handleOpenModal(book)} className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: '12px', background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}>Sửa</button>
+                        <button onClick={() => handleDelete(book?.id)} className="btn btn-danger" style={{ padding: '4px 10px', fontSize: '12px', background: '#fff', color: '#ef4444', border: '1px solid #fca5a5', borderRadius: '4px', cursor: 'pointer' }}>Xóa</button>
                       </div>
                     </td>
+
                   </tr>
                 );
               })
@@ -389,6 +383,7 @@ const BookManagement = () => {
         onPageChange={setPage}
       />
 
+      {/* Modal Thêm / Cập nhật Sản phẩm */}
       <AnimatePresence>
         {showModal && (
           <div className="admin-modal-overlay">
@@ -407,7 +402,7 @@ const BookManagement = () => {
               <form onSubmit={handleSubmit} style={{ padding: '32px', maxHeight: '80vh', overflowY: 'auto' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px' }}>
                   
-                  {/* Khu vực Upload Ảnh Bìa Trực Quan */}
+                  {/* Upload Ảnh Bìa */}
                   <div className="form-group" style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', padding: '16px', border: '1px dashed var(--admin-divider)', borderRadius: '4px', background: 'var(--admin-bg-ash)' }}>
                     <label className="form-label" style={{ fontWeight: 500, width: '100%', textAlign: 'left' }}>Hình ảnh bìa sách</label>
                     <input
@@ -442,111 +437,107 @@ const BookManagement = () => {
                   </div>
                   
                   <div className="form-group" style={{ position: 'relative' }}>
-                        <label className="form-label">Tác giả</label>
-                        <input
-                            className="form-control"
-                            placeholder="Nhập tên tác giả..."
-                            value={formData.ten_tac_gia}
-                            onChange={(e) => {
-                                const val = e.target.value;
-                                setFormData({...formData, ten_tac_gia: val});
-                                handleSearchTacGia(val);
-                            }}
-                        />
-                      {showSuggestions && suggestions.length > 0 && (
-                              <ul
-                                  style={{
-                                      position: 'absolute',
-                                      top: '100%',
-                                      left: 0,
-                                      right: 0,
-                                      background: '#fff',
-                                      border: '1px solid #ddd',
-                                      maxHeight: '200px',
-                                      overflowY: 'auto',
-                                      zIndex: 999
-                                  }}>
-                                  {suggestions.map((author) => (
-                                      <li
-                                          key={author.tac_gia_id}
-                                          style={{
-                                              padding: '10px',
-                                              cursor: 'pointer'
-                                          }}
-                                          onClick={() => {
-                                              const exists = selectedAuthors.some(a => a.tac_gia_id === author.tac_gia_id);
-                                              if (!exists) {
-                                                  setSelectedAuthors(prev => [...prev, author]);
-                                              }
-                                              setFormData(prev => ({...prev, ten_tac_gia: ''}));
-                                              setSuggestions([]);
-                                              setShowSuggestions(false);
-                                          }}>
-                                            {author.ten_tac_gia}
-                                      </li>
-                                  ))}
-                              </ul>
-                          )}
-                    </div>
-                    <div style={{
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '8px',
-                            marginTop: '10px'
+                    <label className="form-label">Tác giả</label>
+                    <input
+                      className="form-control"
+                      placeholder="Nhập tên tác giả..."
+                      value={formData.ten_tac_gia}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFormData({...formData, ten_tac_gia: val});
+                        handleSearchTacGia(val);
+                      }}
+                    />
+                    {showSuggestions && suggestions.length > 0 && (
+                      <ul
+                        style={{
+                          position: 'absolute',
+                          top: '100%',
+                          left: 0,
+                          right: 0,
+                          background: '#fff',
+                          border: '1px solid #ddd',
+                          maxHeight: '200px',
+                          overflowY: 'auto',
+                          zIndex: 999,
+                          listStyle: 'none',
+                          padding: 0,
+                          margin: 0
                         }}>
-                        {selectedAuthors.map(author => (
-                            <div
-                                key={author.tac_gia_id}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    padding: '4px 10px',
-                                    background: '#f3f4f6',
-                                    borderRadius: '20px'
-                                }}
-                            >
-                                <span>
-                                    {author.ten_tac_gia}
-                                </span>
-
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setSelectedAuthors(
-                                            selectedAuthors.filter(
-                                                item =>
-                                                    item.tac_gia_id !==
-                                                    author.tac_gia_id
-                                            ))}>
-                                </button>
-                            </div>
+                        {suggestions.map((author) => (
+                          <li
+                            key={author.tac_gia_id}
+                            style={{
+                              padding: '10px',
+                              cursor: 'pointer'
+                            }}
+                            onClick={() => {
+                              const exists = selectedAuthors.some(a => a.tac_gia_id === author.tac_gia_id);
+                              if (!exists) {
+                                setSelectedAuthors(prev => [...prev, author]);
+                              }
+                              setFormData(prev => ({...prev, ten_tac_gia: ''}));
+                              setSuggestions([]);
+                              setShowSuggestions(false);
+                            }}>
+                            {author.ten_tac_gia}
+                          </li>
                         ))}
-                    </div>
+                      </ul>
+                    )}
+                  </div>
+
                   <div className="form-group">
                     <label className="form-label">Nhà xuất bản</label>
                     <input className="form-control" value={formData.nha_xuat_ban} onChange={(e) => setFormData({...formData, nha_xuat_ban: e.target.value})} placeholder="VD: NXB Trẻ" />
                   </div>
-                  
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', gridColumn: 'span 2' }}>
+                    {selectedAuthors.map(author => (
+                      <div
+                        key={author.tac_gia_id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '4px 10px',
+                          background: '#f3f4f6',
+                          borderRadius: '20px'
+                        }}
+                      >
+                        <span>{author.ten_tac_gia}</span>
+                        <button
+                          type="button"
+                          style={{ border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                          onClick={() => setSelectedAuthors(selectedAuthors.filter(item => item.tac_gia_id !== author.tac_gia_id))}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
                   <div className="form-group" style={{ gridColumn: 'span 2' }}>
                     <label className="form-label">Danh mục Thể loại</label>
                     <select
-                        className="form-control"
-                        value={formData.loai_sach}
-                        onChange={(e) => setFormData({...formData, loai_sach: e.target.value})}
-                      >
-                        <option value="">-- Chọn danh mục thể loại --</option>
-                        {categories?.map(cat => (
-                          <option key={cat.id} value={cat.id}>
-                            {cat.tenLoai || cat.ten_loai}
-                          </option>
-                        ))}
-                      </select>
+                      className="form-control"
+                      value={formData.loai_sach}
+                      onChange={(e) => setFormData({...formData, loai_sach: e.target.value})}
+                    >
+                      <option value="">-- Chọn danh mục thể loại --</option>
+                      {categories?.map(cat => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.tenLoai || cat.ten_loai}
+                        </option>
+                      ))}
+                    </select>
                   </div>
+
                   <div className="form-group">
                     <label className="form-label">Giá (VNĐ)</label>
                     <input required type="number" className="form-control" value={formData.gia} onChange={(e) => setFormData({...formData, gia: e.target.value})} />
                   </div>
+
                   <div className="form-group">
                     <label className="form-label">Số lượng kho</label>
                     <input required type="number" className="form-control" value={formData.so_luong_ton} onChange={(e) => setFormData({...formData, so_luong_ton: e.target.value})} />
@@ -556,22 +547,27 @@ const BookManagement = () => {
                     <label className="form-label">Số trang</label>
                     <input type="number" min="0" className="form-control" value={formData.so_trang} onChange={(e) => setFormData({...formData, so_trang: e.target.value})} placeholder="VD: 320" />
                   </div>
+
                   <div className="form-group">
                     <label className="form-label">Trọng lượng (gram)</label>
                     <input type="number" min="0" className="form-control" value={formData.trong_luong} onChange={(e) => setFormData({...formData, trong_luong: e.target.value})} placeholder="VD: 450" />
                   </div>
+
                   <div className="form-group">
                     <label className="form-label">Chiều dài (cm)</label>
-                    <input className="form-control" value={formData.chieu_dai} onChange={(e) => setFormData({...formData, chieu_dai: e.target.value})}  />
+                    <input className="form-control" value={formData.chieu_dai} onChange={(e) => setFormData({...formData, chieu_dai: e.target.value})} />
                   </div>
+
                   <div className="form-group">
                     <label className="form-label">Chiều rộng (cm)</label>
                     <input className="form-control" value={formData.chieu_rong} onChange={(e) => setFormData({...formData, chieu_rong: e.target.value})} />
                   </div>
+
                   <div className="form-group">
                     <label className="form-label">Chiều cao (cm)</label>
                     <input className="form-control" value={formData.chieu_cao} onChange={(e) => setFormData({...formData, chieu_cao: e.target.value})} />
                   </div>
+
                   <div className="form-group">
                     <label className="form-label">Trạng thái</label>
                     <select className="form-control" value={formData.trang_thai} onChange={(e) => setFormData({...formData, trang_thai: parseInt(e.target.value)})}>
@@ -579,31 +575,33 @@ const BookManagement = () => {
                       <option value={0}>Ngưng bán</option>
                     </select>
                   </div>
+
                   <div className="form-group" style={{ gridColumn: 'span 2' }}>
                     <label className="form-label">Mô tả sản phẩm</label>
                     <textarea className="form-control" rows={3} value={formData.mo_ta} onChange={(e) => setFormData({...formData, mo_ta: e.target.value})} style={{ resize: 'none' }} />
                   </div>
-                    <div className="form-group" style={{ gridColumn: 'span 2' }}>
-                        <label className="form-label">Chiến dịch khuyến mãi</label>
-                        <select
-                            className="form-control"
-                            value={formData.chien_dich || ''}
-                            onChange={(e) => setFormData({
-                                ...formData, 
-                                chien_dich: e.target.value === '' ? '' : e.target.value
-                              })
-                            }>
-                            <option value="">
-                                -- Không áp dụng chiến dịch --
-                            </option>
-                            {campaigns.map((item) => (
-                                  <option key={item.chien_dich_id} value={String(item.chien_dich_id)}>
-                                      {item.ten_chien_dich}
-                                  </option>
-                              ))}
-                        </select>
-                    </div>
+
+                  <div className="form-group" style={{ gridColumn: 'span 2' }}>
+                    <label className="form-label">Chiến dịch khuyến mãi</label>
+                    <select
+                      className="form-control"
+                      value={formData.chien_dich || ''}
+                      onChange={(e) => setFormData({
+                        ...formData, 
+                        chien_dich: e.target.value === '' ? '' : e.target.value
+                      })}
+                    >
+                      <option value="">-- Không áp dụng chiến dịch --</option>
+                      {campaigns.map((item) => (
+                        <option key={item.chien_dich_id} value={String(item.chien_dich_id)}>
+                          {item.ten_chien_dich}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
                 </div>
+
                 <div style={{ display: 'flex', gap: '16px', justifyContent: 'flex-end', marginTop: '16px', paddingTop: '24px', borderTop: '1px solid var(--admin-divider)' }}>
                   <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">Hủy bỏ</button>
                   <button type="submit" className="btn btn-primary" disabled={submitting}>

@@ -60,12 +60,9 @@ class DonHangController extends Controller
         }
 
         return $gia;
-    };
-
+        };
         $tongtien = 0;
         $thanhtien = 0;
-
-        // xử lý cho chiến dịch áp dụng từng sách 
         foreach ($cartItems as $item) {
             if (!$item->Sach) {
                 continue;
@@ -76,8 +73,6 @@ class DonHangController extends Controller
             $tongtien += $giaGoc * $item->so_luong;
             $thanhtien += $giaSale * $item->so_luong;
         }
-
-        // xử lý cho mã áp dụng cho cả đơn hàng
         $sotiengiam = 0;
         $maGiamGiaId = $request->input('ma_id');
         $coupon = null;
@@ -173,23 +168,42 @@ class DonHangController extends Controller
     {   
         $user = $request->user();
         $khachHangId = $user->tai_khoan_id;
-        $cartItems = $request->input('items');
-        if (!$cartItems || !is_array($cartItems)) {
+        $cartItemsInput = $request->input('items');
+        if (!$cartItemsInput || !is_array($cartItemsInput)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Danh sách sản phẩm (items) không được để trống hoặc sai định dạng.'
             ], 400);
         }
-        $cart = GioHang::with('giohangitem')->where('khach_hang_id', $khachHangId)->first();
-        $maGiamGiaId = $request->input('ma_giam_gia');
-        $soTienGiam = $request->input('so_tien_giam', 0);
-        $totalAmount = $request->input('total');
+        $cart = GioHang::with(['giohangitem.Sach.chienDich.maGiamGias'])->where('khach_hang_id', $khachHangId)->first();
+        $maGiamGiaId = $request->input('ma_id');
+        $getGiaSauGiam = function ($sach) {
+            $gia = (float) $sach->gia;
+            $chienDich = $sach->chienDich;
+            if ($chienDich && (int) $chienDich->trang_thai === 1) {
+                $maGiam = $chienDich->maGiamGias ? $chienDich->maGiamGias->first() : null;
+                $phanTramGiam = (float) (
+                    $maGiam->phan_tram_giam 
+                    ?? $maGiam->pivot->phan_tram_giam 
+                    ?? $chienDich->phan_tram_giam 
+                    ?? $sach->phan_tram_sale 
+                    ?? 0
+                );
+                if ($phanTramGiam > 0) {
+                    $gia = $gia - ($gia * $phanTramGiam / 100);
+                }
+            }
+            return $gia;
+        };
         DB::beginTransaction();
         try {
-            foreach ($cartItems as $item) {
+            $tongtien = 0;     
+            $thanhtien = 0;     
+            $itemsData = [];
+            foreach ($cartItemsInput as $item) {
                 $sachId = is_array($item['sach'] ?? null) ? ($item['sach']['sach_id'] ?? null) : ($item['sach_id'] ?? $item['sach'] ?? null);
                 $muaSoLuong = (int) ($item['so_luong'] ?? 1);
-                $sach = Sach::lockForUpdate()->where('sach_id', $sachId)->first(); 
+                $sach = Sach::with('chienDich.maGiamGias')->lockForUpdate()->where('sach_id', $sachId)->first(); 
                 if (!$sach || $sach->so_luong_ton < $muaSoLuong) {
                     DB::rollBack();
                     return response()->json([
@@ -197,45 +211,68 @@ class DonHangController extends Controller
                         'message' => 'Sản phẩm ' . ($sach->ten_sach ?? 'nào đó') . ' không đủ số lượng trong kho.'
                     ], 400);
                 }
-            }
-            foreach ($cartItems as $item) {
-                $sachId = is_array($item['sach'] ?? null) ? ($item['sach']['sach_id'] ?? null) : ($item['sach_id'] ?? $item['sach'] ?? null);
-                $muaSoLuong = (int) ($item['so_luong'] ?? 1);
-
-                Sach::where('sach_id', $sachId)->decrement('so_luong_ton', $muaSoLuong);
-            }
-            $order = DonHang::create([
-                'trang_thai' => 'cho_thanh_toan',
-                'tong_tien' => $totalAmount,
-                'thanh_tien' => $totalAmount,
-                'so_tien_giam' => $soTienGiam,
-                'ngay_tao' => now(),
-                'khach_hang' => $khachHangId,
-                'gio_hang' => $cart?->gio_hang_id,  
-                'ten_nguoi_nhan' => $request->input('ho_ten'),
-                'sdt_nguoi_nhan' => $request->input('so_dien_thoai'),
-                'dia_chi_giao_hang' => $request->input('dia_chi'),
-                'ghi_chu' => $request->input('ghi_chu'),
-                'ma_giam_gia_id' => $maGiamGiaId,  
-                'phuong_thuc_thanh_toan' => 'ONLINE',
-            ]);
-            foreach ($cartItems as $item) {
-                $sachId = is_array($item['sach'] ?? null) ? ($item['sach']['sach_id'] ?? null) : ($item['sach_id'] ?? $item['sach'] ?? null);
-                $muaSoLuong = (int) ($item['so_luong'] ?? 1);
-                $donGia = (float) ($item['gia'] ?? $item['don_gia'] ?? 0);
-                DonHangItem::create([
-                    'don_hang' => $order->don_hang_id, 
-                    'sach' => $sachId,                  
+                $giaGoc = (float) $sach->gia;
+                $giaSale = $getGiaSauGiam($sach);
+                $tongtien += $giaGoc * $muaSoLuong;
+                $thanhtien += $giaSale * $muaSoLuong;
+                $itemsData[] = [
+                    'sach' => $sach,
+                    'sach_id' => $sachId,
                     'so_luong' => $muaSoLuong,
-                    'don_gia' => $donGia,
-                    'thanh_tien' => $muaSoLuong * $donGia
-                ]);
+                    'gia_goc' => $giaGoc,
+                    'gia_sale' => $giaSale,
+                ];
             }
+            $sotiengiamCoupon = 0;
+            $coupon = null;
             if ($maGiamGiaId) {
                 $coupon = MaGiamGia::find($maGiamGiaId);
-                if ($coupon) {
-                    $coupon->decrement('so_luong');
+                if ($coupon && $coupon->so_luong_con_lai > 0) {
+                    $sotiengiamCoupon = ($thanhtien * (float)$coupon->phan_tram_giam) / 100;
                 }
+            }
+            $tongTienGiamTatCa = ($tongtien - $thanhtien) + $sotiengiamCoupon;
+            $tongTienThanhToan = max(0, $tongtien - $tongTienGiamTatCa);
+            foreach ($itemsData as $itemDetail) {
+                $itemDetail['sach']->decrement('so_luong_ton', $itemDetail['so_luong']);
+            }
+            $order = DonHang::create([
+                'trang_thai'             =>'CHỜ_XÁC_NHẬN', 
+                'tong_tien'              => $tongtien,          
+                'thanh_tien'             => $tongTienThanhToan, 
+                'so_tien_giam'           => $tongTienGiamTatCa, 
+                'ngay_tao'               => now(),
+                'khach_hang'             => $khachHangId,
+                'gio_hang'               => $cart?->gio_hang_id,  
+                'ten_nguoi_nhan'         => $request->input('ho_ten'),
+                'sdt_nguoi_nhan'         => $request->input('so_dien_thoai'),
+                'dia_chi_giao_hang'      => $request->input('dia_chi'),
+                'ghi_chu'                => $request->input('ghi_chu'),
+                'ma_giam_gia_id'         => $maGiamGiaId,  
+                'phuong_thuc_thanh_toan' => 'ONLINE',
+                'so_luong_sach'          => array_sum(array_column($itemsData, 'so_luong')),
+            ]);
+            $donhangid = $order->don_hang_id;
+            $tempSessionId = 'DH' . $donhangid;
+            ThanhToan::create([
+                'don_hang'       => $order->don_hang_id,
+                'phuong_thuc_id' => 2,
+                'so_tien'        => $tongTienThanhToan,
+                'trang_thai'     => 0,
+                'noi_dung_ck'    => $tempSessionId,
+                'ngay_tao'       => now(),
+            ]);
+            foreach ($itemsData as $itemDetail) {
+                DonHangItem::create([
+                    'don_hang'   => $order->don_hang_id, 
+                    'sach'       => $itemDetail['sach_id'],                  
+                    'so_luong'   => $itemDetail['so_luong'],
+                    'don_gia'    => $itemDetail['gia_goc'],
+                    'thanh_tien' => $itemDetail['gia_sale'] * $itemDetail['so_luong']
+                ]);
+            }
+            if ($maGiamGiaId && $coupon) {
+                $coupon->decrement('so_luong_con_lai');
             }
             if ($cart && $cart->giohangitem) {
                 $cartItemIds = $cart->giohangitem->pluck('gio_hang_item_id');
@@ -243,17 +280,15 @@ class DonHangController extends Controller
                     GioHangItem::whereIn('gio_hang_item_id', $cartItemIds)->delete();
                 }
             }
-                $donhangid = $order->don_hang_id;
-                $tempSessionId ='DH'.$donhangid;
             DB::commit();
             return response()->json([
-                'success' => true,
+                'success'         => true,
                 'temp_session_id' => $tempSessionId,
-                'don_hang_id' => $order->don_hang_id,
-                'so_tien' => $order->thanh_tien,
-                'noi_dung_ck' => "{$tempSessionId}"
+                'don_hang_id'     => $order->don_hang_id,
+                'so_tien'         => $order->thanh_tien,
+                'ngay_tao'        => $order->ngay_tao->format('Y-m-d\TH:i:s'),
+                'noi_dung_ck'     => "{$tempSessionId}"
             ]);
-
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
@@ -263,82 +298,70 @@ class DonHangController extends Controller
         }
     }
 
-   public function handleSePayWebhook(Request $request)
-{   
-    try {
-        $data = $request->all();
-        $content = $data['content'] ?? '';
-        $transferAmount = $data['transferAmount'] ?? 0;
-        
-        $isMatched = preg_match('/(DH\d{1,30})/i', $content, $matches);
-        
-        if (!$isMatched) {
-            return response()->json([
-                'success' => false, 
-                'message' => 'Không tìm thấy cấu trúc mã DH trong nội dung: ' . $content
-            ], 200);
-        }
-        $tempSessionId = preg_replace('/[^0-9]/', '', $matches[1]);
-        // Tìm đơn hàng tạm đang chờ thanh toán
-        $order = DonHang::where('don_hang_id', $tempSessionId)
-                        ->where('trang_thai',0)
-                        ->first();
-
-        if (!$order) {
-            return response()->json([
-                'success' => false, 
-                'message' => $tempSessionId
-            ], 200);
-        }
-
-        if (floatval($transferAmount) < floatval($order->thanh_tien)) {
-            return response()->json([
-                'success' => false, 
-                'message' => 'Số tiền chuyển (' . $transferAmount . ') nhỏ hơn số tiền cần thanh toán (' . $order->thanh_tien . ')'
-            ], 200);
-        }
-
-        DB::beginTransaction();
-        
-        // 1. Thử cập nhật đơn hàng
+    public function handleSePayWebhook(Request $request)
+    {   
         try {
-            $order->update([
-                'trang_thai' => 'CHỜ XÁC NHẬN'
-            ]);
-        } catch (\Exception $exUpdate) {
-            throw new \Exception('Lỗi ở bảng DonHang (Cột trạng thái hoặc dữ liệu): ' . $exUpdate->getMessage());
+            $data = $request->all();
+            $content = $data['content'] ?? '';
+            $transferAmount = $data['transferAmount'] ?? 0;
+            
+            $isMatched = preg_match('/(DH\d{1,30})/i', $content, $matches);
+            if (!$isMatched) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'Không tìm thấy cấu trúc mã DH trong nội dung: ' . $content
+                ], 200);
+            }
+            $tempSessionId = preg_replace('/[^0-9]/', '', $matches[1]);
+            $order = DonHang::where('don_hang_id', $tempSessionId)
+                            ->where('trang_thai', 'CHỜ_THANH_TOÁN')
+                            ->first();
+            if (!$order) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => $tempSessionId
+                ], 200);
+            }
+            if (floatval($transferAmount) < floatval($order->thanh_tien)) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'Số tiền chuyển (' . $transferAmount . ') nhỏ hơn số tiền cần thanh toán (' . $order->thanh_tien . ')'
+                ], 200);
+            }
+            DB::beginTransaction();
+            try {
+                $order->update([
+                    'trang_thai' => 'CHỜ XÁC NHẬN'
+                ]);
+            } catch (\Exception $exUpdate) {
+                throw new \Exception('Lỗi ở bảng DonHang (Cột trạng thái hoặc dữ liệu): ' . $exUpdate->getMessage());
+            }
+            try {
+                ThanhToan::updateOrCreate(
+                    ['don_hang' => $order->don_hang_id],
+                    [
+                        'phuong_thuc_id' => 2,
+                        'so_tien' => $order->thanh_tien,
+                        'trang_thai' => 1,
+                        'thoi_han_thanh_toan' => null,
+                        'noi_dung_ck' => $content,
+                        'ngay_tao' => now(),
+                    ]
+                );
+            } catch (\Exception $exThanhToan) {
+                throw new \Exception('Lỗi ở bảng ThanhToan (Kiểm tra tên cột don_hang, phuong_thuc_id...): ' . $exThanhToan->getMessage());
+            }
+            DB::commit();
+            return response()->json(['success' => true, 'message' => 'Xử lý webhook thành công']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false, 
+                'error_message' => $e->getMessage(),
+                'at_line' => $e->getLine()
+            ], 200); 
         }
-
-        // 2. Thử cập nhật hoặc tạo bảng thanh toán
-        try {
-            ThanhToan::updateOrCreate(
-                ['don_hang' => $order->don_hang_id],
-                [
-                    'phuong_thuc_id' => 2,
-                    'so_tien' => $order->thanh_tien,
-                    'trang_thai' => 1,
-                    'thoi_han_thanh_toan' => null,
-                    'noi_dung_ck' => $content,
-                    'ngay_tao' => now(),
-                ]
-            );
-        } catch (\Exception $exThanhToan) {
-            throw new \Exception('Lỗi ở bảng ThanhToan (Kiểm tra tên cột don_hang, phuong_thuc_id...): ' . $exThanhToan->getMessage());
-        }
-
-        DB::commit();
-        return response()->json(['success' => true, 'message' => 'Xử lý webhook thành công']);
-
-    } catch (\Exception $e) {
-        DB::rollBack();
-        // Trả về chi tiết lỗi kèm dòng code để dễ dàng bắt bệnh
-        return response()->json([
-            'success' => false, 
-            'error_message' => $e->getMessage(),
-            'at_line' => $e->getLine()
-        ], 200); // Đặt là 200 để SePay hiển thị rõ chữ ở phần Response thay vì ẩn đi lỗi 500
     }
-}
     
     public function checkStatusTrans($sessionId)
     {
@@ -361,42 +384,37 @@ class DonHangController extends Controller
     {
         DB::beginTransaction();
         try {
-            $order = DonHang::where(function($query) use ($id) {
-                    $query->where('don_hang_id', $id)
-                        ->orWhere('temp_session_id', $id);
-                })
-                ->where('trang_thai', 'cho_thanh_toan') 
+            $cleanId = preg_replace('/[^0-9]/', '', $id);
+            $order = DonHang::where('don_hang_id', $cleanId)
+                ->whereIn('trang_thai', ['CHỜ_THANH_TOÁN', 'CHỜ_XÁC_NHẬN']) 
+                ->lockForUpdate()
                 ->first();
-
             if ($order) {
-                // 1. Lấy chi tiết đơn hàng để hoàn kho
                 $chiTiets = DonHangItem::where('don_hang', $order->don_hang_id)->get();
                 foreach ($chiTiets as $item) {
-                    // Sửa thành 'so_luong_ton' cho khớp với cột tồn kho trong bảng sach
                     Sach::where('sach_id', $item->sach)->increment('so_luong_ton', $item->so_luong);
                 }
-
-                // 2. Hoàn lại số lượng mã giảm giá nếu đơn hàng có dùng mã
                 if ($order->ma_giam_gia_id) {
-                    MaGiamGia::where('ma_giam_gia_id', $order->ma_giam_gia_id)->increment('so_luong');
+                    MaGiamGia::where('ma_id', $order->ma_giam_gia_id)
+                        ->orWhere('ma_giam_gia_id', $order->ma_giam_gia_id)
+                        ->increment('so_luong_con_lai');
                 }
-
-                // 3. Cập nhật trạng thái đơn hàng thành 'ĐÃ_HỦY' (không xóa bản ghi đơn hàng và chi tiết)
                 $order->update([
                     'trang_thai' => 'ĐÃ_HỦY'
                 ]);
-
+                ThanhToan::where('don_hang', $order->don_hang_id)
+                    ->where('trang_thai', 0)
+                    ->update(['trang_thai' => 2]);
                 DB::commit();
                 return response()->json([
                     'success' => true, 
                     'message' => 'Đã hủy đơn hàng, hoàn kho và hoàn mã giảm giá thành công do quá thời gian.'
                 ]);
             }
-
             DB::rollBack();
             return response()->json([
                 'success' => false, 
-                'message' => 'Đơn hàng không tồn tại hoặc đã được thanh toán trước đó.'
+                'message' => 'Đơn hàng không tồn tại hoặc đã xử lý trước đó.'
             ], 400);
 
         } catch (\Exception $e) {
@@ -603,39 +621,46 @@ class DonHangController extends Controller
         ]);
         DB::beginTransaction();
         try {
-            $khachHang = KhachHang::where(
-                'tai_khoan_id',
-            $request->tai_khoan_id
-            )->first();
+            $khachHang = KhachHang::where('tai_khoan_id', $request->tai_khoan_id)->first();
             if (!$khachHang) {
                 throw new \Exception("Không tìm thấy khách hàng.");
             }
-            $gioHang = GioHang::where(
-                'khach_hang_id',
-            $khachHang->khach_hang_id
-            )->first();
+            $gioHang = GioHang::where('khach_hang_id', $khachHang->khach_hang_id)->first();
             if (!$gioHang) {
                 throw new \Exception("Khách hàng chưa có giỏ hàng.");
             }
-            $tongTien = 0;
+            $tongTienGoc = 0;
+            $tongTienThanhToan = 0;
+            $tongSoTienGiam = 0;
             $tongSoLuong = 0;
             $chiTietDonHang = [];
             foreach ($request->items as $item) {
-                $sach = Sach::find($item['sach_id']);
+                $sach = Sach::with(['chienDich.maGiamGias'])->find($item['sach_id']);
                 if (!$sach) {
                     throw new \Exception("Sách không tồn tại.");
                 }
                 if ($sach->so_luong_ton < $item['so_luong']) {
                     throw new \Exception("Sách '{$sach->ten_sach}' không đủ số lượng trong kho.");
                 }
-                $thanhTien = $item['so_luong'] * $sach->gia;
-                $tongTien += $thanhTien;
+                $phanTramSale = 0;
+                if ($sach->chienDich && $sach->chienDich->trang_thai == 1 && $sach->chienDich->maGiamGias) {
+                    $maGiam = $sach->chienDich->maGiamGias->first();
+                    if ($maGiam) {
+                        $phanTramSale = (float) $maGiam->phan_tram_giam;
+                    }
+                }
+                $giaGoc = (float) $sach->gia;
+                $donGiaBan = $phanTramSale > 0 ? $giaGoc * (1 - $phanTramSale / 100) : $giaGoc;
+                $thanhTienItem = $item['so_luong'] * $donGiaBan;
+                $tongTienGoc += ($giaGoc * $item['so_luong']);
+                $tongTienThanhToan += $thanhTienItem;
+                $tongSoTienGiam += (($giaGoc - $donGiaBan) * $item['so_luong']);
                 $tongSoLuong += $item['so_luong'];
                 $chiTietDonHang[] = [
                     'sach' => $sach->sach_id,
                     'so_luong' => $item['so_luong'],
-                    'don_gia' => $sach->gia,
-                    'thanh_tien' => $thanhTien,
+                    'don_gia' => $donGiaBan,
+                    'thanh_tien' => $thanhTienItem,
                 ];
                 $sach->decrement('so_luong_ton', $item['so_luong']);
             }
@@ -647,19 +672,19 @@ class DonHangController extends Controller
                 'sdt_nguoi_nhan' => $request->so_dien_thoai,
                 'dia_chi_giao_hang' => $request->dia_chi,
                 'ghi_chu' => $request->input('ghi_chu', 'Admin tạo đơn tại quầy'),
-                'tong_tien' => $tongTien,
-                'thanh_tien' => $tongTien,
-                'so_tien_giam' => 0,
+                'tong_tien' => $tongTienGoc,         
+                'so_tien_giam' => $tongSoTienGiam,   
+                'thanh_tien' => $tongTienThanhToan,   
                 'so_luong_sach' => $tongSoLuong,
-                'trang_thai' => 'CHỜ XÁC NHẬN',
+                'trang_thai' => 'ĐÃ_GIAO_HÀNG',      
                 'phuong_thuc_thanh_toan' => $request->phuong_thuc_thanh_toan,
             ]);
             ThanhToan::create([
                 'don_hang' => $donHang->don_hang_id,
                 'phuong_thuc_id' => $request->phuong_thuc_thanh_toan === 'COD' ? 1 : 2,
-                'so_tien' => $tongTien,
-                'trang_thai' => $request->phuong_thuc_thanh_toan === 'COD' ? 0 : 1,
-                'noi_dung_ck' =>"DH".$donHang->don_hang_id,
+                'so_tien' => $tongTienThanhToan,
+                'trang_thai' => 1,
+                'noi_dung_ck' => "DH" . $donHang->don_hang_id,
                 'ngay_tao' => now(),
             ]);
             foreach ($chiTietDonHang as $chiTiet) {

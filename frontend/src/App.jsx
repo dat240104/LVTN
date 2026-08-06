@@ -24,15 +24,16 @@ import OrderDetail from './pages/user/OrderDetail';
 import About from './pages/user/About';
 import Contact from './pages/user/Contact';
 import AdminApp from './pages/admin/AdminApp';
+import StaffSales from './pages/staff/StaffSales';
 import ProtectedRoute from './components/ProtectedRoute';
 import PaymentGateway from './pages/user/Payment';
-import InventoryImportPage from './pages/admin/InventoryImportPage';
-import InventoryExportPage from './pages/admin/InventoryExportPage';
+
 const MainLayout = ({ children }) => {
   const location = useLocation();
-  const isAdminPath = location.pathname.startsWith('/admin');
+  // Ẩn Header và Footer khi truy cập vào giao diện Admin hoặc Staff
+  const isDashboardPath = location.pathname.startsWith('/admin') || location.pathname.startsWith('/staff');
 
-  if (isAdminPath) {
+  if (isDashboardPath) {
     return (
       <>
         {children}
@@ -58,6 +59,7 @@ const AnimatedRoutes = () => {
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
+        {/* User Public Routes */}
         <Route path="/" element={<PageWrapper><Home /></PageWrapper>} />
         <Route path="/category" element={<PageWrapper><Category /></PageWrapper>} />
         <Route path="/products" element={<PageWrapper><Category /></PageWrapper>} />
@@ -74,15 +76,28 @@ const AnimatedRoutes = () => {
         <Route path="/about" element={<PageWrapper><About /></PageWrapper>} />
         <Route path="/contact" element={<PageWrapper><Contact /></PageWrapper>} />
         <Route path="/payment-gateway" element={<PageWrapper><PaymentGateway /></PageWrapper>} />
-        {/* Protected Admin Routes */}
+
+        {/* Protected Route cho Nhân viên (Staff - Quyền 3) */}
         <Route
+          path="/staff/*"
+          element={
+            <ProtectedRoute staffOnly={true}>
+              <PageWrapper>
+                <StaffSales />
+              </PageWrapper>
+            </ProtectedRoute>
+          }
+        />
+          <Route
             path="/admin/*"
             element={
-              <ProtectedRoute adminOnly={true}>
+              <ProtectedRoute allowDashboard={true}>
                 <AdminApp />
               </ProtectedRoute>
             }
           />
+
+        {/* Catch all fallback */}
         <Route path="*" element={<PageWrapper><Home /></PageWrapper>} />
       </Routes>
     </AnimatePresence>
@@ -106,14 +121,11 @@ function App() {
       <CartProvider>
         <Router>
           <Routes>
-            {/* Các route cần Header/Footer */}
             <Route path="/*" element={
               <MainLayout>
                 <AnimatedRoutes />
               </MainLayout>
             } />
-            
-            {/* Route thanh toán riêng biệt, không có Header/Footer */}
             <Route path="/payment-gateway" element={<PaymentGateway />} />
           </Routes>
         </Router>

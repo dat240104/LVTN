@@ -7,10 +7,8 @@ const ProductCard = ({ sach }) => {
   const giaGoc = Number(sach?.gia) || 0;
   const giaBan = Number(sach?.gia_ban) || giaGoc;
   
-  // Tự động kiểm tra có giảm giá hay không (giá bán nhỏ hơn giá gốc)
   const hasDisc = giaBan < giaGoc && giaGoc > 0;
   
-  // Ưu tiên lấy phan_tram_sale từ backend, nếu không có thì tự tính toán phần trăm
   const phanTram = Number(sach?.phan_tram_sale) || (hasDisc ? Math.round(((giaGoc - giaBan) / giaGoc) * 100) : 0);
   
   const fmt = (n) => new Intl.NumberFormat('vi-VN').format(n) + ' đ';

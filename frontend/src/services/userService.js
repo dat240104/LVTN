@@ -35,16 +35,12 @@ export const cartAPI = {
 // ================= ĐƠN HÀNG =================
 export const orderAPI = {
     checkout: async (data) => {
-        // userAxios đã trả về sẵn .data nên ta chỉ cần return trực tiếp
         return await axios.post('/checkout', data);
     },
     initTrans: async (data) => {
-        // Sửa lại thành return trực tiếp vì userAxios đã tự động unwrap dữ liệu
         return await axios.post('/donhang/initTrans', data);
     },
-    cancelExpiredOrder: async (id) => {
-        return await axiosClient.delete(`/donhang/cancel-expired/${id}`);
-    },
+    cancelExpiredOrder: (id) => axios.post(`/donhang/cancel-expired/${id}`),
     checkPaymentStatus: async (tempSessionId) => {
         return await axios.get(`/donhang/status-trans/${tempSessionId}`);
     },
