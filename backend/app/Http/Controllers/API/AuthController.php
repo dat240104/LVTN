@@ -21,7 +21,7 @@ class AuthController extends Controller
                 'ten_dang_nhap'   => 'required|string|max:30|unique:taikhoan,ten_dang_nhap',
                 'mat_khau'        => 'required|string|min:6|confirmed',
                 'loai_nguoi_dung' => 'nullable|integer|exists:loainguoidung,loai_nguoi_dung_id',
-                
+
                 'ten_khach_hang'  => 'required|string|max:100',
                 'email'           => 'required|email|max:100|unique:khachhang,email',
                 'so_dien_thoai'   => 'required|string|max:10|unique:khachhang,so_dien_thoai',

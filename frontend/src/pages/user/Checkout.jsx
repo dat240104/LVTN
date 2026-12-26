@@ -1,4 +1,4 @@
-// src/pages/Checkout/Checkout.jsx
+import axios from 'axios';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -74,11 +74,8 @@ const Checkout = () => {
 
   const getFilteredItemPrice = (item) => {
     const sach = item.sach || {};
-    
-    // Ưu tiên lấy don_gia nếu Backend đã tính sẵn hoặc lấy giá gốc của sách
     let gia = Number(item.don_gia) || Number(sach.gia) || 0;
     
-    // Kiểm tra thông tin chiến dịch nếu có từ API sách hoặc item giỏ hàng
     const chienDich = sach.chienDich || item.chien_dich || sach.chien_dich;
     if (chienDich) {
       const trangThaiChienDich = Number(chienDich.trang_thai) || 0;
@@ -157,6 +154,8 @@ const Checkout = () => {
   const handleChange = (id, val) => setForm(prev => ({ ...prev, [id]: val }));
   const handleBlur = (id) => setTouched(prev => ({ ...prev, [id]: true }));
 
+  const [qrModalData, setQrModalData] = useState(null);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateAll() || !cartItems.length) {
@@ -168,50 +167,33 @@ const Checkout = () => {
     try {
       const finalPayableTotal = Math.max(0, total - discount);
 
-      if (payMethod === 'ONLINE') {
-        const onlinePayload = {
-          ho_ten: form.ten_nguoi_nhan,
-          so_dien_thoai: form.sdt_nguoi_nhan,
-          dia_chi: form.dia_chi_giao_hang,
-          ghi_chu: form.ghi_chu,
-          ma_giam_gia: selectedCoupon?.ma_id || null,
-          so_tien_giam: discount,
-          items: cartItems,
-          total: finalPayableTotal
-        };
+      const orderPayload = {
+        ho_ten: form.ten_nguoi_nhan,
+        so_dien_thoai: form.sdt_nguoi_nhan,
+        dia_chi: form.dia_chi_giao_hang,
+        ghi_chu: form.ghi_chu,
+        phuong_thuc_thanh_toan: payMethod === 'ONLINE' ? 'TRANS' : 'COD',
+        ma_giam_gia: selectedCoupon?.ma_id || null,
+        so_tien_giam: discount
+      };
 
-        const res = await orderAPI.initTrans(onlinePayload);
-        if (res && (res.success === true || res.temp_session_id)) {
-          setSubmitting(false);
-          navigate('/payment-gateway', {
-            state: {
-              createdOrder: res,
-              total: res.so_tien || finalPayableTotal
-            }
+      const res = await orderAPI.checkout(orderPayload);
+
+      if (res && res.success) {
+        setSubmitting(false);
+
+        if (payMethod === 'ONLINE') {
+          setQrModalData({
+            orderId: res.don_hang_id,
+            amount: res.thanh_tien || finalPayableTotal
           });
         } else {
-          toast.error(res?.message || 'Không thể khởi tạo giao dịch chuyển khoản');
-          setSubmitting(false);
-        }
-      } else {
-        const orderPayload = {
-          ho_ten: form.ten_nguoi_nhan,
-          so_dien_thoai: form.sdt_nguoi_nhan,
-          dia_chi: form.dia_chi_giao_hang,
-          ghi_chu: form.ghi_chu,
-          phuong_thuc_thanh_toan: 'COD',
-          ma_giam_gia: selectedCoupon?.ma_id || null,
-          so_tien_giam: discount
-        };
-
-        const res = await orderAPI.checkout(orderPayload);
-        if (res && res.success) {
           await fetchCart();
           navigate('/confirm', { state: { orderId: res.don_hang_id } });
-        } else {
-          toast.error(res?.message || 'Có lỗi xảy ra khi tạo đơn hàng COD');
-          setSubmitting(false);
         }
+      } else {
+        toast.error(res?.message || 'Có lỗi xảy ra khi tạo đơn hàng');
+        setSubmitting(false);
       }
     } catch (err) {
       console.error(err);
@@ -337,7 +319,6 @@ const Checkout = () => {
                         phanTram = Math.round(((giaGoc - donGiaItem) / giaGoc) * 100);
                       }
                       const giaHienTai = (trangThaiChienDich === 1 && phanTram > 0) ? donGiaItem : giaGoc;
-                      const finalItemPrice = giaHienTai * (Number(it.so_luong) || 1);
                       return (
                         <div key={it.sach_id || it.gio_hang_item_id} className="ck-sum-item" style={{ alignItems: 'flex-start' }}>
                           <img src={getImageUrl(sach.anh_bia)} alt="cover" className="ck-sum-img"/>
@@ -399,6 +380,88 @@ const Checkout = () => {
             </div>
           </div>
         </form>
+
+        {qrModalData && (
+          <QrPaymentModal
+            orderId={qrModalData.orderId}
+            amount={qrModalData.amount}
+            onClose={() => setQrModalData(null)}
+            onSuccess={async (id) => {
+              await fetchCart();
+              setQrModalData(null);
+              navigate('/confirm', { state: { orderId: id } });
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+const QrPaymentModal = ({ orderId, amount, onClose, onSuccess }) => {
+  const { fetchCart } = useCart();
+  const BANK_ID = 'VPBank';
+  const ACCOUNT_NO = '0000000003';
+  const MEMO = `DH${orderId}`;
+
+  const qrUrl = `https://qr.sepay.vn/img?bank=${BANK_ID}&acc=${ACCOUNT_NO}&template=compact&amount=${amount}&des=${MEMO}`;
+
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const token = localStorage.getItem('token'); 
+        const res = await axios.get(`http://localhost:8000/api/donhang/status-trans/${orderId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (res.data?.is_paid || ['CHỜ XÁC NHẬN', 'ĐANG_GIAO_HÀNG', 'ĐÃ_GIAO_HÀNG'].includes(res.data?.trang_thai_don_hang)) {
+          clearInterval(interval);
+          toast.success('Thanh toán thành công!');
+          onSuccess(orderId);
+        }
+      } catch (err) {
+        console.error("Lỗi polling kiểm tra thanh toán:", err);
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [orderId, onSuccess]);
+
+  return (
+    <div className="qr-modal-overlay">
+      <div className="qr-modal-content">
+        <h3>Thanh toán qua mã VietQR</h3>
+        <p>Mã đơn hàng: <strong style={{ color: '#ef4444' }}>{MEMO}</strong></p>
+        <p>Số tiền: <strong>{fmt(amount)}</strong></p>
+        
+        <div style={{ margin: '15px 0' }}>
+          <img src={qrUrl} alt="VietQR SePay" style={{ width: '230px', height: '230px', borderRadius: '8px' }} />
+        </div>
+
+        <p style={{ fontSize: '13px', color: '#666' }}>
+          ⏳ Hệ thống đang chờ nhận tiền và sẽ tự động chuyển trang...
+        </p>
+
+        <button 
+          type="button" 
+          onClick={async () => {
+            try {
+              const token = localStorage.getItem('token');
+              await axios.post(`http://localhost:8000/api/donhang/cancel-expired/${orderId}`, {}, {
+                headers: { Authorization: `Bearer ${token}` }
+              });
+              toast.info('Đã hủy giao dịch thanh toán');
+            } catch (e) {
+              console.error(e);
+            } finally {
+              await fetchCart();
+              onClose();
+            }
+          }}
+          style={{ marginTop: '10px', padding: '6px 16px', background: '#e2e8f0', border: 'none', borderRadius: '6px', cursor: 'pointer' }}
+        >
+          Đóng cửa sổ
+        </button>
       </div>
     </div>
   );

@@ -4,47 +4,83 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\API\Controller;
 use App\Models\KhachHang;
-use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Nette\Schema\ValidationException;
 
 class KhachHangController extends Controller
 {
     public function index()
     {
-        KhachHang::with([
-        'taiKhoan.loaiNguoiDung'
+        $khachHangs = KhachHang::with([
+            'taiKhoan.loaiNguoiDung'
         ])->paginate(20);
 
+        return response()->json(['success' => true, 'data' => $khachHangs], 200);
     }
+
     public function show($id)
     {
-        $khachHang = KhachHang::with('taiKhoan.loaiNguoiDung')->find($id);
-        
+        // Tìm theo khach_hang_id HOẶC tai_khoan_id
+        $khachHang = KhachHang::with('taiKhoan.loaiNguoiDung')
+            ->where('khach_hang_id', $id)
+            ->orWhere('tai_khoan_id', $id)
+            ->first();
+
         if (!$khachHang) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy khách hàng'], 404);
         }
-        
+
         return response()->json($khachHang, 200);
     }
+
     public function update(Request $request, $id)
     {
-        $khachHang = KhachHang::find($id);
+        // 1. Tìm theo khach_hang_id HOẶC tai_khoan_id
+        $khachHang = KhachHang::where('khach_hang_id', $id)
+            ->orWhere('tai_khoan_id', $id)
+            ->first();
+
         if (!$khachHang) {
             return response()->json(['success' => false, 'message' => 'Không tìm thấy khách hàng'], 404);
         }
-        
+
+        $khId = $khachHang->khach_hang_id;
+
+        // 2. Validate dữ liệu linh hoạt với thông tin từ Frontend gửi lên
         $validatedData = $request->validate([
-            'ten_khach_hang' => 'sometimes|string|max:30',
-            'email'          => 'sometimes|email|max:30|unique:khachhang,email,' . $id . ',khach_hang_id',
-            'so_dien_thoai'  => 'sometimes|string|max:10|unique:khachhang,so_dien_thoai,' . $id . ',khach_hang_id',
-            'dia_chi'        => 'sometimes|string|max:255',
+            'ho_ten'         => 'sometimes|string|max:255',
+            'ten_khach_hang' => 'sometimes|string|max:255',
+            'so_dien_thoai'  => 'sometimes|string|max:20|unique:khachhang,so_dien_thoai,' . $khId . ',khach_hang_id',
+            'dia_chi'        => 'nullable|string|max:255',
+            'email'          => 'nullable|email|max:100',
             'gioi_tinh'      => 'nullable|string|max:10',
             'nam_sinh'       => 'nullable|date',
         ]);
 
-        $khachHang->update($validatedData);
+        // Mapping các key linh hoạt giữa ho_ten / ten_khach_hang
+        $updateData = [];
+        if ($request->has('ho_ten')) {
+            $updateData['ho_ten'] = $request->ho_ten;
+        } elseif ($request->has('ten_khach_hang')) {
+            $updateData['ho_ten'] = $request->ten_khach_hang;
+        }
+
+        if ($request->has('so_dien_thoai')) {
+            $updateData['so_dien_thoai'] = $request->so_dien_thoai;
+        }
+
+        if ($request->has('dia_chi')) {
+            $updateData['dia_chi'] = $request->dia_chi;
+        }
+
+        if ($request->has('gioi_tinh')) {
+            $updateData['gioi_tinh'] = $request->gioi_tinh;
+        }
+
+        if ($request->has('nam_sinh')) {
+            $updateData['nam_sinh'] = $request->nam_sinh;
+        }
+
+        $khachHang->update($updateData);
 
         return response()->json([
             'success' => true,
@@ -52,6 +88,7 @@ class KhachHangController extends Controller
             'data'    => $khachHang
         ], 200);
     }
+
     public function findByPhone(Request $request)
     {
         $phone = $request->query('phone');
@@ -63,7 +100,6 @@ class KhachHangController extends Controller
             ], 400);
         }
 
-        // Truy vấn trực tiếp vào model KhachHang dựa trên cột so_dien_thoai
         $customer = KhachHang::where('so_dien_thoai', $phone)->first();
 
         if (!$customer) {
@@ -72,15 +108,16 @@ class KhachHangController extends Controller
                 'message' => 'Không tìm thấy khách hàng thành viên với số điện thoại này.'
             ], 404);
         }
+
         return response()->json([
             'success' => true,
             'data' => [
-                'khach_hang_id' => $customer->khach_hang_id,
-                'tai_khoan_id'    => $customer->tai_khoan_id,
-                'ten_khach_hang' => $customer->ten_khach_hang,
-                'so_dien_thoai' => $customer->so_dien_thoai,
-                'email' => $customer->email,
-                'dia_chi' => $customer->dia_chi,
+                'khach_hang_id'  => $customer->khach_hang_id,
+                'tai_khoan_id'   => $customer->tai_khoan_id,
+                'ho_ten'         => $customer->ho_ten,
+                'so_dien_thoai'  => $customer->so_dien_thoai,
+                'email'          => $customer->email,
+                'dia_chi'        => $customer->dia_chi,
             ]
         ], 200);
     }

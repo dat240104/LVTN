@@ -83,14 +83,32 @@ const CategoryPublisherManagement = () => {
     <div className="category-management animate-in" style={{ padding: '24px', background: '#f8fafc', minHeight: '100vh' }}>
       
       {/* Header chuẩn không tràn nút */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', background: '#fff', padding: '16px 24px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#1e293b' }}>Quản lý Danh mục</h3>
-        <button 
-          onClick={() => handleOpenModal()} 
-          className="btn btn-primary"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '6px', fontWeight: 500, fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap' }}
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '24px', background: '#fff', padding: '16px 24px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#1e293b', whiteSpace: 'nowrap' }}>Quản lý Danh mục</h3>
+        <button
+          type="button"
+          onClick={() => handleOpenModal()}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+            padding: '0 16px',
+            height: '36px',
+            width: 'fit-content',
+            maxWidth: 'fit-content',
+            flex: '0 0 auto',
+            borderRadius: '6px',
+            fontWeight: 500,
+            fontSize: '13px',
+            background: '#2563eb',
+            color: '#fff',
+            border: 'none',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap'
+          }}
         >
-          <Plus size={16} /> Thêm mới
+          <Plus size={15} /> Thêm mới
         </button>
       </header>
 

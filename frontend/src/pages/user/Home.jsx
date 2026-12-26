@@ -10,6 +10,7 @@ import {
 import ProductCard from '../../components/ProductCard';
 import SkeletonCard from '../../components/SkeletonCard';
 import { getImageUrl } from '../../utils';
+import ChatbotWidget from '../../components/ChatbotWidget';
 
 // ── Hero banner import ──
 import heroBanner from '../../assets/banner/anhnen.jpg';
@@ -307,6 +308,7 @@ const Home = () => {
         </div>
 
       </div>
+      <ChatbotWidget />
     </div>
   );
 };

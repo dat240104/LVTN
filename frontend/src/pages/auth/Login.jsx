@@ -89,7 +89,7 @@ const Login = () => {
                     onChange={handleChange}
                     className="ds-input-refined"
                     autoComplete="username"
-                    required
+                    // required
                   />
                 </div>
               </div>
@@ -110,7 +110,7 @@ const Login = () => {
                     onChange={handleChange}
                     className="ds-input-refined ds-input-pass"
                     autoComplete="current-password"
-                    required
+                    // required
                   />
                   <button
                     type="button"

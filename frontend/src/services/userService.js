@@ -61,8 +61,8 @@ export const couponAPI = {
         axios.get(`/magiamgia/check/${code}`)
 };
 export const recommendationAPI = {
-    getRecommendations: () =>
-        axios.get('/recommend')
+  getRecommendations: (prompt, history = []) =>
+    axios.post('/recommend', { prompt, history }),
 };
 const userService = { userAPI, bookAPI, categoryAPI, cartAPI, orderAPI, couponAPI,recommendationAPI };
 export default userService;

@@ -67,7 +67,7 @@ const Footer = () => {
               </li>
               <li>
                 <Mail size={14} className="ft3-ico" />
-                <span>vothaianhth137@gmail.com</span>
+                <span>Dat.HT@gmail.com</span>
               </li>
             </ul>
             <p className="ft3-hours">Thứ 2 – Chủ nhật: 8:00 – 21:00</p>

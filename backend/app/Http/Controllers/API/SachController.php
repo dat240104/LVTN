@@ -66,7 +66,7 @@ class SachController extends Controller
         $validatedData = $request->validate([
             'ten_sach'     => 'required|string|max:255',
             'gia'          => 'required|numeric|min:0',
-            'so_luong_ton' => 'required|integer|min:0',
+            // Đã bỏ validate 'so_luong_ton'
             'loai_sach'    => 'nullable|integer',
             'nha_xuat_ban' => 'nullable|string|max:255',
             'mo_ta'        => 'nullable|string',
@@ -80,29 +80,33 @@ class SachController extends Controller
             'chien_dich'   => 'nullable|exists:chien_dich,chien_dich_id',
             'tac_gia_ids'  => 'required|array',
             'tac_gia_ids.*'=> 'exists:tac_gia,tac_gia_id'
-            ]);
+        ]);
+
         try {
             $tacGiaIds = $validatedData['tac_gia_ids'];
             unset($validatedData['tac_gia_ids']);
+
             $sach = new Sach($validatedData);
+            $sach->so_luong_ton = 0; // Mặc định luôn bằng 0 khi tạo mới
             $sach->anh_bia = '';
             $sach->save();
+
             if ($request->hasFile('anh_bia_file')) {
                 $file = $request->file('anh_bia_file');
                 $cloudinary = $this->getCloudinaryInstance();
-                $publicId =  $sach->sach_id;
+                $publicId = $sach->sach_id;
                 $result = $cloudinary->uploadApi()->upload($file->getRealPath(), [
                     'folder' => 'api_uploads',
                     'public_id' => $publicId,
                     'resource_type' => 'auto',
                 ]);
-                print_r($result);
                 if (isset($result['secure_url'])) {
                     $sach->anh_bia = $result['secure_url'];
                     $sach->save();
                 }
             }
             $sach->tacGia()->sync($tacGiaIds);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Thêm sách mới và đồng bộ ảnh lên Cloudinary thành công!',
@@ -121,15 +125,15 @@ class SachController extends Controller
     public function show($id)
     {
         $sach = Sach::with(['loaiSach', 'tacGia', 'chienDich.maGiamGias'])->findOrFail($id);
-        
+
         $phanTramSale = 0;
-        
+
         // Kiểm tra xem sách có chiến dịch và chiến dịch có mảng ma_giam_gias hay không
         if ($sach->chienDich && $sach->chienDich->maGiamGias && count($sach->chienDich->maGiamGias) > 0) {
             // Lấy phần trăm giảm từ mã giảm giá đầu tiên
             $phanTramSale = (float) $sach->chienDich->maGiamGias->first()->phan_tram_giam;
         }
-        
+
         $giaGoc = (float) $sach->gia;
         $sach->gia_ban = $phanTramSale > 0 ? $giaGoc * (1 - $phanTramSale / 100) : $giaGoc;
         $sach->phan_tram_sale = $phanTramSale;
@@ -146,7 +150,7 @@ class SachController extends Controller
         $validatedData = $request->validate([
             'ten_sach'     => 'sometimes|required|string|max:255',
             'gia'          => 'sometimes|required|numeric|min:0',
-            'so_luong_ton' => 'sometimes|required|integer|min:0',
+            // Đã bỏ validate 'so_luong_ton'
             'loai_sach'    => 'sometimes|required|integer',
             'nha_xuat_ban' => 'nullable|string|max:255',
             'mo_ta'        => 'nullable|string',
@@ -161,9 +165,8 @@ class SachController extends Controller
             'tac_gia_ids'  => 'nullable|array',
             'tac_gia_ids.*'=> 'exists:tac_gia,tac_gia_id'
         ]);
-        
-        try {
 
+        try {
             if ($request->hasFile('anh_bia_file')) {
                 $file = $request->file('anh_bia_file');
                 $cloudinary = $this->getCloudinaryInstance();
@@ -182,9 +185,17 @@ class SachController extends Controller
                     $validatedData['anh_bia'] = $result['secure_url'];
                 }
             }
-            $dataToUpdate = collect($validatedData)->except(['tac_gia_ids'])->toArray();
+
+            // Chặn cập nhật so_luong_ton khi sửa sách
+            $dataToUpdate = collect($validatedData)
+                ->except(['tac_gia_ids', 'so_luong_ton'])
+                ->toArray();
+
             $sach->update($dataToUpdate);
-            $sach->tacGia()->sync($validatedData['tac_gia_ids']);
+
+            if (isset($validatedData['tac_gia_ids'])) {
+                $sach->tacGia()->sync($validatedData['tac_gia_ids']);
+            }
 
             return response()->json([
                 'success' => true,
@@ -294,7 +305,7 @@ class SachController extends Controller
             'success' => true,
             'data'    => $sachs
         ]);
-    } 
+    }
     public function search(Request $request)
     {
         try {
@@ -309,7 +320,7 @@ class SachController extends Controller
 
             if ($keyword && trim($keyword) !== '') {
                 $rawKeyword = trim($keyword);
-                $asciiKeyword = Str::ascii($rawKeyword); 
+                $asciiKeyword = Str::ascii($rawKeyword);
                 $searchTerm = '%' . $asciiKeyword . '%';
                 $soundexKey = soundex($rawKeyword);
 
@@ -358,7 +369,7 @@ class SachController extends Controller
                     break;
                 case 'moi_nhat':
                 default:
-                    $query->orderBy('sach_id', 'desc'); 
+                    $query->orderBy('sach_id', 'desc');
                     break;
             }
             $perPage = 12;

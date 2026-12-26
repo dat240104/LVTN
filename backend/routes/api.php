@@ -22,130 +22,137 @@ use App\Http\Controllers\API\PhuongThucThanhToanController;
 use App\Http\Controllers\API\RecommendationController;
 use App\Http\Controllers\API\TacGiaController;
 
-Route::post('/login',[AuthController::class,'login']); //v
-Route::post('/register',[AuthController::class,'register']);//v
-Route::post('/registerNhanVien', [AuthController::class, 'registerNhanVien']);//v
-Route::get('/sach/filter', [SachController::class, 'filter']);//v
-Route::get('/sach/search', [SachController::class, 'search']);//v
+// Public Auth
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/registerNhanVien', [AuthController::class, 'registerNhanVien']);
+
+// Public Sách & Loại sách
+Route::get('/sach/filter', [SachController::class, 'filter']);
+Route::get('/sach/search', [SachController::class, 'search']);
 Route::get('/sach/suggest', [SachController::class, 'suggest']);
-Route::get('/sach', [SachController::class, 'index']);//v
-Route::get('/sach/{id}', [SachController::class, 'show']);//v
+Route::get('/sach', [SachController::class, 'index']);
+Route::get('/sach/{id}', [SachController::class, 'show']);
 Route::get('/ton-kho', [SachController::class, 'tonKho']);
 
-Route::get('/loaisach', [LoaiSachController::class, 'index']);//v
-Route::get('/loaisach/{id}', [LoaiSachController::class, 'show']);//v
+Route::get('/loaisach', [LoaiSachController::class, 'index']);
+Route::get('/loaisach/{id}', [LoaiSachController::class, 'show']);
 
-route::post('/themloainguoidung', [LoaiNguoiDungController::class, 'store']);//v
-route::get('/chitietloainguoidung/{id}', [LoaiNguoiDungController::class, 'show']);
-route::put('/sualoainguoidung/{id}', [LoaiNguoiDungController::class, 'update']);//v
-route::delete('/xoaloainguoidung/{id}', [LoaiNguoiDungController::class, 'destroy']);//v
-Route::post('/adminStoreOrder', [DonhangController::class, 'adminStoreOrder']);
-route::post('/themphuongthuc', [PhuongThucThanhToanController::class, 'store']);//v
+// Public AI Recommendation (Chatbot)
+Route::post('/recommend', [RecommendationController::class, 'recommend']);
+
+// Public Loại người dùng & Phương thức
+Route::post('/themloainguoidung', [LoaiNguoiDungController::class, 'store']);
+Route::get('/chitietloainguoidung/{id}', [LoaiNguoiDungController::class, 'show']);
+Route::put('/sualoainguoidung/{id}', [LoaiNguoiDungController::class, 'update']);
+Route::delete('/xoaloainguoidung/{id}', [LoaiNguoiDungController::class, 'destroy']);
+
+Route::post('/themphuongthuc', [PhuongThucThanhToanController::class, 'store']);
 Route::get('/tacgia/search', [TacGiaController::class, 'search']);
 Route::get('/nhacungcap/search', [NhaCungCapController::class, 'search']);
 Route::get('/donhang/search', [DonHangController::class, 'searchOrder']);
 
- //sepay
+// Webhook SePay
 Route::post('/webhook/sepay', [DonHangController::class, 'handleSePayWebhook']);
 
+// Protected Routes (Cần đăng nhập)
 Route::middleware('auth:sanctum')->group(function () {
-    //admin
-    Route::get('/nguoidung', [AdminController::class, 'index']);//v
+    // Admin & Dashboard
+    Route::get('/nguoidung', [AdminController::class, 'index']);
     Route::get('/admin/revenue-stats', [AdminController::class, 'getRevenueStats']);
 
-    //nhanvien
-    
-    // người dùng
+    // Nhân viên POS
+    Route::post('/adminStoreOrder', [DonHangController::class, 'adminStoreOrder']);
+
+    // Người dùng
     Route::get('/nguoidung/search', [KhachHangController::class, 'findByPhone']);
-    Route::get('/nguoidung/{id}', [KhachHangController::class, 'show']);//v
+    Route::get('/nguoidung/{id}', [KhachHangController::class, 'show']);
     Route::put('/nguoidung/{id}', [KhachHangController::class, 'update']);
     Route::delete('/nguoidung/{id}', [KhachHangController::class, 'destroy']);
-    // giỏ hàng
-    Route::get('/giohang', [GioHangController::class, 'index']);//v
-    Route::post('/giohang', [GioHangController::class, 'store']);//v
-    Route::put('/giohang/{id}', [GioHangController::class, 'update']);//v
-    Route::delete('/giohang/{id}', [GioHangController::class, 'destroy']);//v
 
-    //loainguoidung
-    route::get('/loainguoidung', [LoaiNguoiDungController::class, 'index']);//v
+    // Giỏ hàng
+    Route::get('/giohang', [GioHangController::class, 'index']);
+    Route::post('/giohang', [GioHangController::class, 'store']);
+    Route::put('/giohang/{id}', [GioHangController::class, 'update']);
+    Route::delete('/giohang/{id}', [GioHangController::class, 'destroy']);
 
-    // quản lý sách
-    Route::post('/sach', [SachController::class, 'store']);//v
-    Route::post('/sach/{id}', [SachController::class, 'update']);//v
-    Route::delete('/sach/{id}', [SachController::class, 'destroy']);//v
+    // Loại người dùng
+    Route::get('/loainguoidung', [LoaiNguoiDungController::class, 'index']);
 
-    // quản lý loại sách
-    Route::post('/loaisach', [LoaiSachController::class, 'store']);//v
-    Route::put('/loaisach/{id}', [LoaiSachController::class, 'update']);//v
-    Route::delete('/loaisach/{id}', [LoaiSachController::class, 'destroy']);//v
+    // Quản lý sách
+    Route::post('/sach', [SachController::class, 'store']);
+    Route::post('/sach/{id}', [SachController::class, 'update']);
+    Route::delete('/sach/{id}', [SachController::class, 'destroy']);
 
-    // quản lý nhân viên
+    // Quản lý loại sách
+    Route::post('/loaisach', [LoaiSachController::class, 'store']);
+    Route::put('/loaisach/{id}', [LoaiSachController::class, 'update']);
+    Route::delete('/loaisach/{id}', [LoaiSachController::class, 'destroy']);
+
+    // Quản lý nhân viên
     Route::get('/nhanvien', [NhanVienController::class, 'index']);
     Route::post('/nhanvien', [NhanVienController::class, 'store']);
     Route::get('/nhanvien/{id}', [NhanVienController::class, 'show']);
     Route::put('/nhanvien/{id}', [NhanVienController::class, 'update']);
     Route::delete('/nhanvien/{id}', [NhanVienController::class, 'destroy']);
 
-    // quản lý phiếu nhập
+    // Quản lý phiếu nhập
     Route::get('/phieunhap', [PhieuNhapController::class, 'index']);
     Route::post('/phieunhap', [PhieuNhapController::class, 'store']);
     Route::get('/phieunhap/{id}', [PhieuNhapController::class, 'show']);
     Route::put('/phieunhap/{id}', [PhieuNhapController::class, 'update']);
     Route::delete('/phieunhap/{id}', [PhieuNhapController::class, 'destroy']);
 
-    // quản lý phiếu xuất
+    // Quản lý phiếu xuất
     Route::get('/phieuxuat', [PhieuXuatController::class, 'index']);
     Route::post('/phieuxuat', [PhieuXuatController::class, 'store']);
     Route::get('/phieuxuat/{id}', [PhieuXuatController::class, 'show']);
     Route::put('/phieuxuat/{id}', [PhieuXuatController::class, 'update']);
     Route::delete('/phieuxuat/{id}', [PhieuXuatController::class, 'destroy']);
 
-    // đơn hàng
-    Route::get('donhang', [DonhangController::class, 'index']);
-    Route::post('/checkout', [DonhangController::class, 'checkout']);
-    Route::get('/donhang/{id}', [DonhangController::class, 'show']);
-    Route::delete('/donhang/{id}', [DonhangController::class, 'huydon']);
-    Route::patch('/donhang/{id}', [DonhangController::class, 'updateStatus']);
+    // Đơn hàng
+    Route::get('/donhang', [DonHangController::class, 'index']);
+    Route::post('/checkout', [DonHangController::class, 'checkout']);
+    Route::get('/donhang/{id}', [DonHangController::class, 'show']);
+    Route::delete('/donhang/{id}', [DonHangController::class, 'huydon']);
+    Route::patch('/donhang/{id}', [DonHangController::class, 'updateStatus']);
     Route::get('/donhang/status-trans/{tempSessionId}', [DonHangController::class, 'checkPaymentStatus']);
     Route::post('/donhang/cancel-expired/{id}', [DonHangController::class, 'cancelExpiredOrder']);
-    Route::post('/donhang/initTrans',[DonHangController::class,'initTrans']);
-    // tac gia
+    Route::post('/donhang/initTrans', [DonHangController::class, 'initTrans']);
+
+    // Tác giả
     Route::get('/tacgia', [TacGiaController::class, 'index']);
     Route::post('/tacgia', [TacGiaController::class, 'store']);
     Route::get('/tacgia/{id}', [TacGiaController::class, 'show']);
     Route::put('/tacgia/{id}', [TacGiaController::class, 'update']);
     Route::delete('/tacgia/{id}', [TacGiaController::class, 'destroy']);
-    // nha cung cap
+
+    // Nhà cung cấp
     Route::get('/nhacungcap', [NhaCungCapController::class, 'index']);
     Route::post('/nhacungcap', [NhaCungCapController::class, 'store']);
     Route::get('/nhacungcap/{id}', [NhaCungCapController::class, 'show']);
     Route::put('/nhacungcap/{id}', [NhaCungCapController::class, 'update']);
     Route::delete('/nhacungcap/{id}', [NhaCungCapController::class, 'destroy']);
-    // quản lý chiến dịch
+
+    // Quản lý chiến dịch
     Route::get('/chiendich', [ChienDichController::class, 'index']);
     Route::post('/chiendich', [ChienDichController::class, 'store']);
     Route::get('/chiendich/{id}', [ChienDichController::class, 'show']);
     Route::put('/chiendich/{id}', [ChienDichController::class, 'update']);
     Route::delete('/chiendich/{id}', [ChienDichController::class, 'destroy']);
     Route::put('/chiendich/{id}/status', [ChienDichController::class, 'updateStatus']);
-    // quản lý mã giảm giá
-    Route::get('/magiamgia/available',[MaGiamGiaController::class, 'getAvailableCoupons']);
-    Route::get('/magiamgia/check/{code}',[MaGiamGiaController::class,'checkCoupon']);
+
+    // Quản lý mã giảm giá
+    Route::get('/magiamgia/available', [MaGiamGiaController::class, 'getAvailableCoupons']);
+    Route::get('/magiamgia/check/{code}', [MaGiamGiaController::class, 'checkCoupon']);
     Route::get('/magiamgia', [MaGiamGiaController::class, 'index']);
-    Route::post('/magiamgia', [MaGiamGiaController::class,  'store']);
+    Route::post('/magiamgia', [MaGiamGiaController::class, 'store']);
     Route::get('/magiamgia/{id}', [MaGiamGiaController::class, 'show']);
     Route::put('/magiamgia/{id}', [MaGiamGiaController::class, 'update']);
     Route::delete('/magiamgia/{id}', [MaGiamGiaController::class, 'destroy']);
-    //chi tiết giỏ hàng
-    Route::post('/chitietgiohang/them', [GioHang_ItemController::class, 'themVaoGio']);//v
-    Route::put('/chitietgiohang/{sach}', [GioHang_ItemController::class, 'capNhatSoLuong']);//v
-    Route::delete('/chitietgiohang/{sach}', [GioHang_ItemController::class, 'xoaChiTiet']);//v
-    //gemini 
-    Route::get('/recommend', [RecommendationController::class, 'recommend']);
+
+    // Chi tiết giỏ hàng
+    Route::post('/chitietgiohang/them', [GioHang_ItemController::class, 'themVaoGio']);
+    Route::put('/chitietgiohang/{sach}', [GioHang_ItemController::class, 'capNhatSoLuong']);
+    Route::delete('/chitietgiohang/{sach}', [GioHang_ItemController::class, 'xoaChiTiet']);
 });
-
-
-
-
-
-
